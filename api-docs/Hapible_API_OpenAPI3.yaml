@@ -11,7 +11,7 @@ info:
     Errors are always JSON: `{"error": "message"}` with a suitable HTTP status (400, 401, 403, 404, 409, 500).
 servers:
   - url: /api
-    description: Same origin (local dev: http://localhost:8080/api)
+    description: "Same origin (local dev: http://localhost:8080/api)"
 tags:
   - { name: Auth }
   - { name: Jobs }
@@ -267,7 +267,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { description: Already applied, or job closed/expired. }
+        '409': { description: 'Already applied, or job closed/expired.' }
     delete:
       tags: [Applications]
       summary: Delete an application (its candidate, the job owner or an admin)
