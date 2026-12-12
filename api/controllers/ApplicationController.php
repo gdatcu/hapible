@@ -38,14 +38,14 @@ class ApplicationController {
     private static function applicantQuery(array $me, bool $withDetails) {
         $where = []; $types = ''; $p = [];
         if ($me['role'] !== 'admin') { $where[] = "j.employer_id = ?"; $types .= 'i'; $p[] = $me['id']; }
-        if (!empty($_GET['status']) && in_array($_GET['status'], self::STATUSES, true)) { $where[] = "a.status = ?"; $types .= 's'; $p[] = $_GET['status']; }
-        if (!empty($_GET['job'])) {
-            if (ctype_digit((string)$_GET['job'])) { $where[] = "j.id = ?"; $types .= 'i'; $p[] = (int)$_GET['job']; }
-            else { $where[] = "j.title LIKE ?"; $types .= 's'; $p[] = '%' . $_GET['job'] . '%'; }
+        if (in_array(Http::query('status'), self::STATUSES, true)) { $where[] = "a.status = ?"; $types .= 's'; $p[] = Http::query('status'); }
+        if (($job = Http::query('job')) !== '') {
+            if (ctype_digit($job)) { $where[] = "j.id = ?"; $types .= 'i'; $p[] = (int)$job; }
+            else { $where[] = "j.title LIKE ?"; $types .= 's'; $p[] = '%' . addcslashes($job, '%_\\') . '%'; }
         }
-        if (!empty($_GET['user'])) {
+        if (($user = Http::query('user')) !== '') {
             $where[] = "(c.name LIKE ? OR c.username LIKE ? OR c.email LIKE ?)"; $types .= 'sss';
-            $l = '%' . $_GET['user'] . '%'; array_push($p, $l, $l, $l);
+            $l = '%' . addcslashes($user, '%_\\') . '%'; array_push($p, $l, $l, $l);
         }
         return [$where ? 'WHERE ' . implode(' AND ', $where) : '', $types, $p];
     }
@@ -61,12 +61,14 @@ class ApplicationController {
 
     private static function stats() {
         $me = Auth::require(['employer', 'admin']);
-        $days = max(1, min(365, (int)$_GET['days']));
+        $days = max(1, min(365, (int)Http::query('days')));
         [$w, $t, $p] = self::applicantQuery($me, false);
+        // The day boundaries are computed in PHP; config.php sets the MySQL session to the same time zone.
+        $from = date('Y-m-d', strtotime('-' . ($days - 1) . ' days'));
         $found = rows("SELECT DATE(a.created_at) d, COUNT(*) n
             FROM applications a JOIN jobs j ON j.id = a.job_id JOIN users c ON c.id = a.user_id
-            $w " . ($w ? 'AND' : 'WHERE') . " a.created_at >= DATE_SUB(CURDATE(), INTERVAL " . ($days - 1) . " DAY)
-            GROUP BY DATE(a.created_at)", $t, $p);
+            $w " . ($w ? 'AND' : 'WHERE') . " a.created_at >= ?
+            GROUP BY DATE(a.created_at)", $t . 's', array_merge($p, [$from . ' 00:00:00']));
         $by = array_column($found, 'n', 'd');
         $out = [];
         for ($i = $days - 1; $i >= 0; $i--) {
@@ -76,10 +78,13 @@ class ApplicationController {
         Http::json($out);
     }
 
+    /** First bytes every accepted resume type must start with. */
+    const MAGIC = ['pdf' => ["%PDF-"], 'doc' => ["\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"], 'docx' => ["PK\x03\x04"]];
+
     private static function apply() {
         $me = Auth::require(['candidate']);
         $job_id = (int)($_POST['job_id'] ?? 0);
-        $message = trim((string)($_POST['message'] ?? ''));
+        $message = V::str($_POST, 'message', 'Cover note', 5000);
         $job = row("SELECT * FROM jobs WHERE id = ?", "i", [$job_id]);
         if (!$job) Http::error("Job not found.", 404);
         if ($job['status'] !== 'active' || ($job['expires_at'] && $job['expires_at'] < date('Y-m-d'))) Http::error("This job is no longer accepting applications.", 409);
@@ -91,6 +96,10 @@ class ApplicationController {
         if ($f['size'] > self::MAX_BYTES) Http::error("Resume is too large (max 5 MB).");
         $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
         if (!isset(self::EXT[$ext])) Http::error("Resume must be a PDF, DOC or DOCX file.");
+        $head = (string)@file_get_contents($f['tmp_name'], false, null, 0, 8);
+        $okMagic = false;
+        foreach (self::MAGIC[$ext] as $sig) if (strncmp($head, $sig, strlen($sig)) === 0) $okMagic = true;
+        if (!$okMagic) Http::error("The file content does not match its extension. Upload a real PDF, DOC or DOCX file.");
 
         $dir = __DIR__ . '/../../uploads/';
         if (!is_dir($dir)) mkdir($dir, 0755, true);

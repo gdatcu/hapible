@@ -10,7 +10,7 @@ class AdminController {
         if ($m === 'POST') {
             $in = Http::input();
             $id = (int)($in['id'] ?? 0);
-            $role = (string)($in['role'] ?? '');
+            $role = is_scalar($in['role'] ?? null) ? (string)$in['role'] : '';
             if ($role === 'jobseeker') $role = 'candidate';
             if (!in_array($role, ['admin', 'employer', 'candidate'], true)) Http::error("Invalid role.");
             if ($id === (int)$me['id'] && $role !== 'admin') Http::error("You cannot remove your own admin role.");
@@ -21,8 +21,13 @@ class AdminController {
         if ($m === 'DELETE') {
             $id = (int)(Http::input()['id'] ?? $_GET['id'] ?? 0);
             if ($id === (int)$me['id']) Http::error("You cannot delete yourself.");
+            if (!row("SELECT id FROM users WHERE id = ?", "i", [$id])) Http::error("User not found.", 404);
+            // Resumes of the user's own applications and of applications to their jobs are removed by the cascade: delete the files too.
+            $files = array_column(rows("SELECT a.resume FROM applications a JOIN jobs j ON j.id = a.job_id
+                WHERE (a.user_id = ? OR j.employer_id = ?) AND a.resume IS NOT NULL AND a.resume <> ''", "ii", [$id, $id]), 'resume');
             q("DELETE FROM users WHERE id = ?", "i", [$id]);
-            Http::json(["success" => "User deleted"]);
+            foreach ($files as $f) @unlink(__DIR__ . '/../../uploads/' . basename($f));
+            Http::json(["success" => "User deleted", "files_removed" => count($files)]);
         }
         Http::error("Method not allowed.", 405);
     }

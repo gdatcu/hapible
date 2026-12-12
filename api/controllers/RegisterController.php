@@ -3,19 +3,25 @@ class RegisterController {
     public static function handle() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') Http::error("Only POST is accepted.", 405);
         $in = Http::input();
-
-        $name = trim((string)($in['name'] ?? trim(($in['first_name'] ?? '') . ' ' . ($in['last_name'] ?? ''))));
-        $email = trim((string)($in['email'] ?? ''));
-        $username = trim((string)($in['username'] ?? $email));
-        $password = (string)($in['password'] ?? '');
-        $role = (string)($in['role'] ?? 'candidate');
-        $company = trim((string)($in['company_name'] ?? ''));
+        if (!isset($in['name'])) {
+            // Older clients send first_name + last_name.
+            $part = fn($k) => is_scalar($in[$k] ?? null) ? trim((string)$in[$k]) : '';
+            $in['name'] = trim($part('first_name') . ' ' . $part('last_name'));
+        }
+        $name = V::str($in, 'name', 'Name', 100);
+        $email = V::str($in, 'email', 'Email', 255);
+        if (!isset($in['username']) || $in['username'] === '') $in['username'] = $email;
+        $username = V::str($in, 'username', 'Username', 100);
+        $password = is_scalar($in['password'] ?? null) ? (string)$in['password'] : '';
+        $role = is_scalar($in['role'] ?? null) ? (string)$in['role'] : 'candidate';
+        $company = V::str($in, 'company_name', 'Company name', 150);
 
         if ($role === 'jobseeker') $role = 'candidate';
         if (!in_array($role, ['candidate', 'employer'], true)) Http::error("Role must be candidate or employer.");
         if ($name === '' || $username === '' || $email === '' || $password === '') Http::error("All required fields must be provided.");
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) Http::error("Please enter a valid email address.");
-        if (strlen($password) < 8) Http::error("Password must be at least 8 characters.");
+        V::username($username);
+        V::password($password);
         if ($role === 'employer' && $company === '') Http::error("Company name is required for employers.");
 
         if (row("SELECT id FROM users WHERE username = ? OR email = ?", "ss", [$username, $email])) {
