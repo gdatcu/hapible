@@ -42,6 +42,7 @@ def login(name, userVar, passVar, tokenVar, idVar, role, doc):
         'pm.test("Returns a signed token", () => pm.expect(j.token).to.match(/^[\\w-]+\\.[\\w-]+$/));',
         f'pm.test("Role is {role}", () => pm.expect(j.user.role).to.eql("{role}"));',
         'pm.test("Password is never returned", () => pm.expect(j.user).to.not.have.property("password"));',
+        'pm.test("No api_key is returned", () => { pm.expect(j).to.not.have.property("api_key"); pm.expect(j.user).to.not.have.property("api_key"); });',
         f'pm.environment.set("{tokenVar}", j.token);',
         f'pm.environment.set("{idVar}", j.user.id);',
     ], auth="none", raw={"username": "{{%s}}" % userVar, "password": "{{%s}}" % passVar})
@@ -79,6 +80,20 @@ setup = folder("1. Setup & Auth", """Run this folder first. It creates a fresh e
     req("Login - wrong password (401)", "POST", "auth", "Wrong credentials never reveal whether the user exists.", [STATUS(401), ERR()],
         auth="none", raw={"username": "{{candidateUser}}", "password": "definitely-wrong"}),
     req("Login - missing fields (400)", "POST", "auth", "Username/email and password are required.", [STATUS(400), ERR()], auth="none", raw={}),
+    req("Login - 5 failed attempts", "POST", "auth", "Sends a wrong password 5 times for the same (unknown) username. The request repeats itself with `setNextRequest`.", [
+        STATUS(401),
+        'const n = Number(pm.collectionVariables.get("failCount") || 0) + 1;',
+        'pm.collectionVariables.set("failCount", n);',
+        'if (n < 5) postman.setNextRequest(pm.info.requestName);',
+    ], auth="none", raw={"username": "throttle_{{runId}}", "password": "wrong-password"},
+        pre=['if (pm.collectionVariables.get("failRun") !== pm.collectionVariables.get("runId")) {',
+             '  pm.collectionVariables.set("failRun", pm.collectionVariables.get("runId"));',
+             '  pm.collectionVariables.set("failCount", 0);',
+             '}']),
+    req("Login - throttled after 5 failures (429)", "POST", "auth", "After 5 failures in 15 minutes for the same username from the same IP, sign-in is blocked (even with any password) and `Retry-After` is set.", [
+        STATUS(429), ERR(),
+        'pm.test("Has Retry-After header", () => pm.expect(Number(pm.response.headers.get("Retry-After"))).to.be.above(0));',
+    ], auth="none", raw={"username": "throttle_{{runId}}", "password": "wrong-password"}),
 ])
 
 jobs = folder("2. Jobs", "Employers manage their own jobs; admins can manage any job. `GET /jobs` is public.", [
@@ -86,14 +101,49 @@ jobs = folder("2. Jobs", "Employers manage their own jobs; admins can manage any
         STATUS(200), JSON_OK,
         "const jobs = pm.response.json();",
         'pm.test("Is an array", () => pm.expect(jobs).to.be.an("array"));',
-        'pm.test("Each job has the expected shape", () => jobs.forEach(j => pm.expect(j).to.include.keys("id", "title", "description", "status", "employer_id", "company_name")));',
+        'pm.test("Each job has the expected shape", () => jobs.forEach(j => pm.expect(j).to.include.keys("id", "title", "description", "status", "employer_id", "company_name", "work_mode", "employment_type")));',
+        'pm.test("Applicant counts are not public", () => jobs.forEach(j => pm.expect(j).to.not.have.property("applicants")));',
+        'pm.test("Deactivated jobs are not public", () => jobs.forEach(j => pm.expect(j.status).to.eql("active")));',
     ], auth="none"),
-    req("Create job (employer)", "POST", "jobs", "Creates a job owned by the caller. `expires_at` defaults to +21 days.\n\nStores `jobId`.", [
+    req("Create job (employer)", "POST", "jobs", "Creates a job owned by the caller. `expires_at` defaults to +21 days (max +1 year). Optional: `location`, `work_mode` (onsite|hybrid|remote), `employment_type` (full_time|part_time|contract|internship|temporary), `salary_min`, `salary_max`, `salary_currency`, `salary_period` (year|month|hour).\n\nStores `jobId`.", [
         STATUS(201), JSON_OK,
         'pm.test("Returns job id", () => pm.expect(pm.response.json().id).to.be.a("number"));',
         'pm.environment.set("jobId", pm.response.json().id);',
-    ], token="employerToken", raw={"title": "Senior PHP Engineer {{runId}}", "description": "Build and secure REST APIs.", "expires_at": "{{futureDate}}"},
+    ], token="employerToken", raw={"title": "Senior PHP Engineer {{runId}}", "description": "Build and secure REST APIs.", "expires_at": "{{futureDate}}",
+                                   "location": "Bucharest, Romania", "work_mode": "hybrid", "employment_type": "full_time",
+                                   "salary_min": 4000, "salary_max": 6000, "salary_currency": "EUR", "salary_period": "month"},
         pre=['pm.variables.set("futureDate", new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10));']),
+    req("Get job by id (public)", "GET", "jobs", "`GET /jobs?id=N` returns one job with all its details.", [
+        STATUS(200), JSON_OK,
+        "const j = pm.response.json();",
+        'pm.test("Is our job", () => pm.expect(j.id).to.eql(pm.environment.get("jobId")));',
+        'pm.test("Has the job details", () => { pm.expect(j.location).to.eql("Bucharest, Romania"); pm.expect(j.work_mode).to.eql("hybrid"); pm.expect(j.employment_type).to.eql("full_time"); });',
+        'pm.test("Has the salary range", () => { pm.expect(j.salary_min).to.eql(4000); pm.expect(j.salary_max).to.eql(6000); pm.expect(j.salary_currency).to.eql("EUR"); pm.expect(j.salary_period).to.eql("month"); });',
+        'pm.test("Applicant count is hidden from the public", () => pm.expect(j).to.not.have.property("applicants"));',
+    ], auth="none", query=[("id", "{{jobId}}")]),
+    req("Get job - unknown id (404)", "GET", "jobs", "", [STATUS(404), ERR()], auth="none", query=[("id", "999999999")]),
+    req("Search jobs - paged", "GET", "jobs", "With `page` and/or `per_page` the response is `{items, total, page, per_page, pages}`. Filters: `q`, `state` (active|expired|inactive|all), `location`, `work_mode`, `employment_type`, `mine=1`, `sort` (new|old|az).", [
+        STATUS(200), JSON_OK,
+        "const r = pm.response.json();",
+        'pm.test("Has paging fields", () => pm.expect(r).to.include.keys("items", "total", "page", "per_page", "pages"));',
+        'pm.test("Finds our job", () => pm.expect(r.items.map(j => j.id)).to.include(pm.environment.get("jobId")));',
+        'pm.test("Respects per_page", () => { pm.expect(r.per_page).to.eql(5); pm.expect(r.items.length).to.be.at.most(5); });',
+        'pm.test("Every result matches the search", () => r.items.forEach(j => pm.expect(j.title + j.description + j.company_name + (j.location || "")).to.include(pm.collectionVariables.get("runId"))));',
+    ], auth="none", query=[("q", "{{runId}}"), ("state", "active"), ("work_mode", "hybrid"), ("page", "1"), ("per_page", "5")]),
+    req("Search jobs - invalid state (400)", "GET", "jobs", "", [STATUS(400), ERR()], auth="none", query=[("state", "deleted")]),
+    req("My jobs (employer)", "GET", "jobs", "`mine=1` returns only the caller's jobs, including inactive ones, with applicant counts.", [
+        STATUS(200),
+        'pm.test("Only my jobs", () => pm.response.json().forEach(j => pm.expect(j.employer_id).to.eql(Number(pm.environment.get("employerId")))));',
+        'pm.test("Owner sees applicant counts", () => pm.response.json().forEach(j => pm.expect(j.applicants).to.be.a("number")));',
+    ], token="employerToken", query=[("mine", "1")]),
+    req("Create job - title too long (400)", "POST", "jobs", "Titles are limited to 255 characters.", [STATUS(400), ERR()], token="employerToken",
+        raw={"title": "{{longTitle}}", "description": "x"}, pre=['pm.variables.set("longTitle", "x".repeat(300));']),
+    req("Create job - expiry in the past (400)", "POST", "jobs", "`expires_at` must be between today and one year from now.", [STATUS(400), ERR()], token="employerToken",
+        raw={"title": "Past {{runId}}", "description": "x", "expires_at": "2000-01-01"}),
+    req("Create job - invalid salary range (400)", "POST", "jobs", "`salary_min` cannot be greater than `salary_max`.", [STATUS(400), ERR()], token="employerToken",
+        raw={"title": "Salary {{runId}}", "description": "x", "salary_min": 9000, "salary_max": 1000}),
+    req("Create job - invalid work mode (400)", "POST", "jobs", "", [STATUS(400), ERR()], token="employerToken",
+        raw={"title": "Mode {{runId}}", "description": "x", "work_mode": "on-the-moon"}),
     req("Create job - candidate is forbidden (403)", "POST", "jobs", "Candidates cannot post jobs.", [STATUS(403), ERR()],
         token="candidateToken", raw={"title": "Nope", "description": "Nope"}),
     req("Create job - no token (401)", "POST", "jobs", "Anonymous callers are rejected.", [STATUS(401), ERR()], auth="none", raw={"title": "Nope", "description": "Nope"}),
@@ -107,6 +157,11 @@ jobs = folder("2. Jobs", "Employers manage their own jobs; admins can manage any
     req("Deactivate job", "POST", "jobs", "`action=updateStatus` with `status=inactive`.", [
         STATUS(200), 'pm.test("Message mentions inactive", () => pm.expect(pm.response.json().success).to.include("inactive"));',
     ], token="employerToken", raw={"action": "updateStatus", "id": "{{jobId}}", "status": "inactive"}),
+    req("Inactive job is hidden from the public (404)", "GET", "jobs", "Deactivated jobs are visible only to their employer and admins.", [STATUS(404), ERR()],
+        auth="none", query=[("id", "{{jobId}}")]),
+    req("Inactive job is visible to its employer", "GET", "jobs", "", [
+        STATUS(200), 'pm.test("Status is inactive", () => pm.expect(pm.response.json().status).to.eql("inactive"));'],
+        token="employerToken", query=[("id", "{{jobId}}")]),
     req("Activate job", "POST", "jobs", "`action=updateStatus` with `status=active`.", [STATUS(200)], token="employerToken",
         raw={"action": "updateStatus", "id": "{{jobId}}", "status": "active"}),
     req("Invalid status (400)", "POST", "jobs", "Only `active` / `inactive` are valid.", [STATUS(400), ERR()], token="employerToken",
@@ -134,6 +189,9 @@ apps = folder("3. Applications", """Candidates apply once per job with a PDF/DOC
         {"key": "resume", "type": "file", "src": "sample-resume.pdf"}]),
     req("Apply twice (409)", "POST", "apply", "Only one application per job per candidate.", [STATUS(409), ERR()], token="candidateToken", formdata=[
         {"key": "job_id", "value": "{{jobId}}", "type": "text"}, {"key": "resume", "type": "file", "src": "sample-resume.pdf"}]),
+    req("Apply - cover note too long (400)", "POST", "apply", "Cover notes are limited to 5000 characters.", [STATUS(400), ERR()], token="candidateToken", formdata=[
+        {"key": "job_id", "value": "{{jobId}}", "type": "text"}, {"key": "message", "value": "{{longText}}", "type": "text"},
+        {"key": "resume", "type": "file", "src": "sample-resume.pdf"}], pre=['pm.variables.set("longText", "x".repeat(6000));']),
     req("Apply - employer is forbidden (403)", "POST", "apply", "Only candidates can apply.", [STATUS(403), ERR()], token="employerToken", formdata=[
         {"key": "job_id", "value": "{{jobId}}", "type": "text"}, {"key": "resume", "type": "file", "src": "sample-resume.pdf"}]),
     req("My applications (candidate)", "GET", "apply", "Candidate view of their own applications.", [
@@ -168,6 +226,8 @@ apps = folder("3. Applications", """Candidates apply once per job with a PDF/DOC
         STATUS(200),
         'pm.test("Is a PDF", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("application/pdf"));',
     ], token="employerToken", query=[("resume", "{{applicationId}}"), ("download", "1")]),
+    req("Download resume - token in URL is ignored (401)", "GET", "apply", "Tokens are accepted only in the `Authorization` header, never in the URL (URLs end up in logs).", [STATUS(401)],
+        auth="none", query=[("resume", "{{applicationId}}"), ("access_token", "{{employerToken}}")]),
     req("Download resume - no token (401)", "GET", "apply", "Resumes are private: anonymous callers get 401 (and users unrelated to the application get 403).", [STATUS(401)],
         auth="none", query=[("resume", "{{applicationId}}")]),
     req("Delete application (candidate)", "DELETE", "apply", "Candidates can withdraw their own applications; employers can delete applications to their jobs.", [
@@ -187,6 +247,21 @@ users = folder("4. Users", "Profile endpoints. Users edit only themselves; admin
         token="candidateToken", raw={"name": "Candidate Renamed {{runId}}"}),
     req("Update profile - duplicate email (409)", "POST", "users", "", [STATUS(409), ERR()], token="candidateToken",
         raw={"email": "employer_{{runId}}@example.com"}),
+    req("Employer cannot read unrelated users (403)", "GET", "users", "Employers can look up only people who applied to their jobs.", [STATUS(403), ERR()],
+        token="employerToken", query=[("id", "{{adminId}}")]),
+    req("Update profile - username too long (400)", "POST", "users", "", [STATUS(400), ERR()], token="candidateToken",
+        raw={"username": "{{longName}}"}, pre=['pm.variables.set("longName", "u".repeat(120));']),
+    req("Change password (returns a fresh token)", "POST", "users", "A new password signs out every existing session of the user. When you change your own password the response includes a new `token`.", [
+        STATUS(200),
+        "const j = pm.response.json();",
+        'pm.test("Returns a new token", () => pm.expect(j.token).to.match(/^[\\w-]+\\.[\\w-]+$/));',
+        'pm.environment.set("candidateOldToken", pm.environment.get("candidateToken"));',
+        'pm.environment.set("candidateToken", j.token);',
+    ], token="candidateToken", raw={"password": "Passw0rd!changed"}),
+    req("Old token is rejected after password change (401)", "GET", "users", "", [STATUS(401)], token="candidateOldToken"),
+    req("New token works", "GET", "users", "", [
+        STATUS(200), 'pm.test("Is the candidate", () => pm.expect(pm.response.json().id).to.eql(Number(pm.environment.get("candidateId"))));'],
+        token="candidateToken"),
     req("Users without token (401)", "GET", "users", "", [STATUS(401)], auth="none"),
 ])
 
@@ -200,6 +275,7 @@ admin = folder("5. Admin", "Admin-only endpoints. Everyone else gets 403.", [
     req("Change role back", "POST", "admin", "", [STATUS(200)], token="adminToken", raw={"id": "{{candidateId}}", "role": "candidate"}),
     req("Change role - invalid (400)", "POST", "admin", "", [STATUS(400), ERR()], token="adminToken", raw={"id": "{{candidateId}}", "role": "god"}),
     req("Admin cannot demote self (400)", "POST", "admin", "", [STATUS(400), ERR()], token="adminToken", raw={"id": "{{adminId}}", "role": "candidate"}),
+    req("Delete unknown user (404)", "DELETE", "admin", "", [STATUS(404), ERR()], token="adminToken", form=[("id", "999999999")]),
 ])
 
 cleanup = folder("6. Cleanup", "Removes the data created by this run.", [
@@ -221,7 +297,7 @@ Job board API: employers post jobs, candidates apply with a resume, admins manag
 
 ## Conventions
 * Bodies may be JSON or form-encoded. Errors are always `{ "error": "..." }`.
-* 400 validation · 401 missing/expired token · 403 wrong role/ownership · 404 not found · 409 conflict.
+* 400 validation · 401 missing/expired token · 403 wrong role/ownership · 404 not found · 409 conflict · 429 too many failed sign-ins.
 * Scripts: the collection pre-request script generates a unique `runId`; each request has tests asserting status, schema and security rules (no password leaks, ownership checks, SQL injection safety).
 
 ## Newman
@@ -252,13 +328,13 @@ collection = {
             "});",
         )},
     ],
-    "variable": [{"key": "runId", "value": ""}],
+    "variable": [{"key": "runId", "value": ""}, {"key": "failCount", "value": "0"}, {"key": "failRun", "value": ""}],
 }
 
 def env(name, base, adminpass):
     vals = [("baseUrl", base, "default"), ("adminUser", "admin", "default"), ("adminPass", adminpass, "secret"),
             ("userPassword", "Passw0rd!test", "secret")]
-    for v in ["adminToken", "employerToken", "candidateToken"]: vals.append((v, "", "secret"))
+    for v in ["adminToken", "employerToken", "candidateToken", "candidateOldToken"]: vals.append((v, "", "secret"))
     for v in ["adminId", "employerId", "candidateId", "jobId", "tempJobId", "applicationId", "employerUser", "candidateUser"]: vals.append((v, "", "default"))
     return {"id": str(uuid.uuid5(uuid.NAMESPACE_URL, name)), "name": name,
             "values": [{"key": k, "value": v, "type": t, "enabled": True} for k, v, t in vals],

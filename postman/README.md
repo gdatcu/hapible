@@ -2,7 +2,7 @@
 
 | File | Purpose |
 |---|---|
-| `Hapible.postman_collection.json` | 50 requests in 6 folders, with docs, pre-request + test scripts |
+| `Hapible.postman_collection.json` | 71 requests in 6 folders, with docs, pre-request + test scripts |
 | `Hapible.local.postman_environment.json` | `http://localhost:8080/api` |
 | `Hapible.production.postman_environment.json` | template: set `baseUrl` and `adminPass` |
 | `sample-resume.pdf` | file used by the apply requests |

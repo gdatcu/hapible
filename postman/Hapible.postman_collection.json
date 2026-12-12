@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "99eba1a2-aa4b-5a2b-913e-441583b73783",
     "name": "Hapible API",
-    "description": "# Hapible API\n\nJob board API: employers post jobs, candidates apply with a resume, admins manage users.\n\n## Quick start\n1. Import this collection **and** an environment (`Local` or `Production`) and select it.\n2. Make sure the API is running (`php -S localhost:8080 router.php`) and `adminPass` matches your admin password.\n3. Run the collection (Runner / `newman`). Folders run in order and are self-contained: **1. Setup & Auth** creates unique users, **6. Cleanup** deletes them.\n\n## Authentication\n`POST /auth` returns a signed bearer token (valid 7 days). Every protected request here uses *Bearer* auth with the matching environment variable: `adminToken`, `employerToken`, `candidateToken`.\n\n## Conventions\n* Bodies may be JSON or form-encoded. Errors are always `{ \"error\": \"...\" }`.\n* 400 validation \u00b7 401 missing/expired token \u00b7 403 wrong role/ownership \u00b7 404 not found \u00b7 409 conflict.\n* Scripts: the collection pre-request script generates a unique `runId`; each request has tests asserting status, schema and security rules (no password leaks, ownership checks, SQL injection safety).\n\n## Newman\n```\nnpx newman run Hapible.postman_collection.json -e Hapible.local.postman_environment.json --working-dir .\n```\nFull reference: `api-docs/Hapible_API_OpenAPI3.yaml`.\n",
+    "description": "# Hapible API\n\nJob board API: employers post jobs, candidates apply with a resume, admins manage users.\n\n## Quick start\n1. Import this collection **and** an environment (`Local` or `Production`) and select it.\n2. Make sure the API is running (`php -S localhost:8080 router.php`) and `adminPass` matches your admin password.\n3. Run the collection (Runner / `newman`). Folders run in order and are self-contained: **1. Setup & Auth** creates unique users, **6. Cleanup** deletes them.\n\n## Authentication\n`POST /auth` returns a signed bearer token (valid 7 days). Every protected request here uses *Bearer* auth with the matching environment variable: `adminToken`, `employerToken`, `candidateToken`.\n\n## Conventions\n* Bodies may be JSON or form-encoded. Errors are always `{ \"error\": \"...\" }`.\n* 400 validation \u00b7 401 missing/expired token \u00b7 403 wrong role/ownership \u00b7 404 not found \u00b7 409 conflict \u00b7 429 too many failed sign-ins.\n* Scripts: the collection pre-request script generates a unique `runId`; each request has tests asserting status, schema and security rules (no password leaks, ownership checks, SQL injection safety).\n\n## Newman\n```\nnpx newman run Hapible.postman_collection.json -e Hapible.local.postman_environment.json --working-dir .\n```\nFull reference: `api-docs/Hapible_API_OpenAPI3.yaml`.\n",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -243,6 +243,7 @@
                   "pm.test(\"Returns a signed token\", () => pm.expect(j.token).to.match(/^[\\w-]+\\.[\\w-]+$/));",
                   "pm.test(\"Role is admin\", () => pm.expect(j.user.role).to.eql(\"admin\"));",
                   "pm.test(\"Password is never returned\", () => pm.expect(j.user).to.not.have.property(\"password\"));",
+                  "pm.test(\"No api_key is returned\", () => { pm.expect(j).to.not.have.property(\"api_key\"); pm.expect(j.user).to.not.have.property(\"api_key\"); });",
                   "pm.environment.set(\"adminToken\", j.token);",
                   "pm.environment.set(\"adminId\", j.user.id);"
                 ]
@@ -295,6 +296,7 @@
                   "pm.test(\"Returns a signed token\", () => pm.expect(j.token).to.match(/^[\\w-]+\\.[\\w-]+$/));",
                   "pm.test(\"Role is employer\", () => pm.expect(j.user.role).to.eql(\"employer\"));",
                   "pm.test(\"Password is never returned\", () => pm.expect(j.user).to.not.have.property(\"password\"));",
+                  "pm.test(\"No api_key is returned\", () => { pm.expect(j).to.not.have.property(\"api_key\"); pm.expect(j.user).to.not.have.property(\"api_key\"); });",
                   "pm.environment.set(\"employerToken\", j.token);",
                   "pm.environment.set(\"employerId\", j.user.id);"
                 ]
@@ -347,6 +349,7 @@
                   "pm.test(\"Returns a signed token\", () => pm.expect(j.token).to.match(/^[\\w-]+\\.[\\w-]+$/));",
                   "pm.test(\"Role is candidate\", () => pm.expect(j.user.role).to.eql(\"candidate\"));",
                   "pm.test(\"Password is never returned\", () => pm.expect(j.user).to.not.have.property(\"password\"));",
+                  "pm.test(\"No api_key is returned\", () => { pm.expect(j).to.not.have.property(\"api_key\"); pm.expect(j.user).to.not.have.property(\"api_key\"); });",
                   "pm.environment.set(\"candidateToken\", j.token);",
                   "pm.environment.set(\"candidateId\", j.user.id);"
                 ]
@@ -445,6 +448,113 @@
               }
             }
           ]
+        },
+        {
+          "name": "Login - 5 failed attempts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Sends a wrong password 5 times for the same (unknown) username. The request repeats itself with `setNextRequest`.",
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"throttle_{{runId}}\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get(\"failRun\") !== pm.collectionVariables.get(\"runId\")) {",
+                  "  pm.collectionVariables.set(\"failRun\", pm.collectionVariables.get(\"runId\"));",
+                  "  pm.collectionVariables.set(\"failCount\", 0);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "const n = Number(pm.collectionVariables.get(\"failCount\") || 0) + 1;",
+                  "pm.collectionVariables.set(\"failCount\", n);",
+                  "if (n < 5) postman.setNextRequest(pm.info.requestName);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - throttled after 5 failures (429)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "After 5 failures in 15 minutes for the same username from the same IP, sign-in is blocked (even with any password) and `Retry-After` is set.",
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"throttle_{{runId}}\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 429\", () => pm.response.to.have.status(429));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));",
+                  "pm.test(\"Has Retry-After header\", () => pm.expect(Number(pm.response.headers.get(\"Retry-After\"))).to.be.above(0));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -481,7 +591,9 @@
                   "pm.test(\"Response is JSON\", () => pm.response.to.be.json);",
                   "const jobs = pm.response.json();",
                   "pm.test(\"Is an array\", () => pm.expect(jobs).to.be.an(\"array\"));",
-                  "pm.test(\"Each job has the expected shape\", () => jobs.forEach(j => pm.expect(j).to.include.keys(\"id\", \"title\", \"description\", \"status\", \"employer_id\", \"company_name\")));"
+                  "pm.test(\"Each job has the expected shape\", () => jobs.forEach(j => pm.expect(j).to.include.keys(\"id\", \"title\", \"description\", \"status\", \"employer_id\", \"company_name\", \"work_mode\", \"employment_type\")));",
+                  "pm.test(\"Applicant counts are not public\", () => jobs.forEach(j => pm.expect(j).to.not.have.property(\"applicants\")));",
+                  "pm.test(\"Deactivated jobs are not public\", () => jobs.forEach(j => pm.expect(j.status).to.eql(\"active\")));"
                 ]
               }
             }
@@ -497,7 +609,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "Creates a job owned by the caller. `expires_at` defaults to +21 days.\n\nStores `jobId`.",
+            "description": "Creates a job owned by the caller. `expires_at` defaults to +21 days (max +1 year). Optional: `location`, `work_mode` (onsite|hybrid|remote), `employment_type` (full_time|part_time|contract|internship|temporary), `salary_min`, `salary_max`, `salary_currency`, `salary_period` (year|month|hour).\n\nStores `jobId`.",
             "url": {
               "raw": "{{baseUrl}}/jobs",
               "host": [
@@ -519,7 +631,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Senior PHP Engineer {{runId}}\",\n  \"description\": \"Build and secure REST APIs.\",\n  \"expires_at\": \"{{futureDate}}\"\n}",
+              "raw": "{\n  \"title\": \"Senior PHP Engineer {{runId}}\",\n  \"description\": \"Build and secure REST APIs.\",\n  \"expires_at\": \"{{futureDate}}\",\n  \"location\": \"Bucharest, Romania\",\n  \"work_mode\": \"hybrid\",\n  \"employment_type\": \"full_time\",\n  \"salary_min\": 4000,\n  \"salary_max\": 6000,\n  \"salary_currency\": \"EUR\",\n  \"salary_period\": \"month\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -546,6 +658,451 @@
                   "pm.test(\"Response is JSON\", () => pm.response.to.be.json);",
                   "pm.test(\"Returns job id\", () => pm.expect(pm.response.json().id).to.be.a(\"number\"));",
                   "pm.environment.set(\"jobId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get job by id (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "`GET /jobs?id=N` returns one job with all its details.",
+            "url": {
+              "raw": "{{baseUrl}}/jobs?id={{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{jobId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Response is JSON\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Is our job\", () => pm.expect(j.id).to.eql(pm.environment.get(\"jobId\")));",
+                  "pm.test(\"Has the job details\", () => { pm.expect(j.location).to.eql(\"Bucharest, Romania\"); pm.expect(j.work_mode).to.eql(\"hybrid\"); pm.expect(j.employment_type).to.eql(\"full_time\"); });",
+                  "pm.test(\"Has the salary range\", () => { pm.expect(j.salary_min).to.eql(4000); pm.expect(j.salary_max).to.eql(6000); pm.expect(j.salary_currency).to.eql(\"EUR\"); pm.expect(j.salary_period).to.eql(\"month\"); });",
+                  "pm.test(\"Applicant count is hidden from the public\", () => pm.expect(j).to.not.have.property(\"applicants\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get job - unknown id (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/jobs?id=999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "999999999"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search jobs - paged",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "With `page` and/or `per_page` the response is `{items, total, page, per_page, pages}`. Filters: `q`, `state` (active|expired|inactive|all), `location`, `work_mode`, `employment_type`, `mine=1`, `sort` (new|old|az).",
+            "url": {
+              "raw": "{{baseUrl}}/jobs?q={{runId}}&state=active&work_mode=hybrid&page=1&per_page=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{runId}}"
+                },
+                {
+                  "key": "state",
+                  "value": "active"
+                },
+                {
+                  "key": "work_mode",
+                  "value": "hybrid"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "5"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Response is JSON\", () => pm.response.to.be.json);",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Has paging fields\", () => pm.expect(r).to.include.keys(\"items\", \"total\", \"page\", \"per_page\", \"pages\"));",
+                  "pm.test(\"Finds our job\", () => pm.expect(r.items.map(j => j.id)).to.include(pm.environment.get(\"jobId\")));",
+                  "pm.test(\"Respects per_page\", () => { pm.expect(r.per_page).to.eql(5); pm.expect(r.items.length).to.be.at.most(5); });",
+                  "pm.test(\"Every result matches the search\", () => r.items.forEach(j => pm.expect(j.title + j.description + j.company_name + (j.location || \"\")).to.include(pm.collectionVariables.get(\"runId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search jobs - invalid state (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/jobs?state=deleted",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "state",
+                  "value": "deleted"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My jobs (employer)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "`mine=1` returns only the caller's jobs, including inactive ones, with applicant counts.",
+            "url": {
+              "raw": "{{baseUrl}}/jobs?mine=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "mine",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only my jobs\", () => pm.response.json().forEach(j => pm.expect(j.employer_id).to.eql(Number(pm.environment.get(\"employerId\")))));",
+                  "pm.test(\"Owner sees applicant counts\", () => pm.response.json().forEach(j => pm.expect(j.applicants).to.be.a(\"number\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create job - title too long (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Titles are limited to 255 characters.",
+            "url": {
+              "raw": "{{baseUrl}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{longTitle}}\",\n  \"description\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"longTitle\", \"x\".repeat(300));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create job - expiry in the past (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "`expires_at` must be between today and one year from now.",
+            "url": {
+              "raw": "{{baseUrl}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Past {{runId}}\",\n  \"description\": \"x\",\n  \"expires_at\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create job - invalid salary range (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "`salary_min` cannot be greater than `salary_max`.",
+            "url": {
+              "raw": "{{baseUrl}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Salary {{runId}}\",\n  \"description\": \"x\",\n  \"salary_min\": 9000,\n  \"salary_max\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create job - invalid work mode (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Mode {{runId}}\",\n  \"description\": \"x\",\n  \"work_mode\": \"on-the-moon\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
                 ]
               }
             }
@@ -866,6 +1423,89 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"Message mentions inactive\", () => pm.expect(pm.response.json().success).to.include(\"inactive\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inactive job is hidden from the public (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Deactivated jobs are visible only to their employer and admins.",
+            "url": {
+              "raw": "{{baseUrl}}/jobs?id={{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{jobId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inactive job is visible to its employer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/jobs?id={{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{jobId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status is inactive\", () => pm.expect(pm.response.json().status).to.eql(\"inactive\"));"
                 ]
               }
             }
@@ -1244,6 +1884,74 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Apply - cover note too long (400)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Cover notes are limited to 5000 characters.",
+            "url": {
+              "raw": "{{baseUrl}}/apply",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "apply"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "job_id",
+                  "value": "{{jobId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "message",
+                  "value": "{{longText}}",
+                  "type": "text"
+                },
+                {
+                  "key": "resume",
+                  "type": "file",
+                  "src": "sample-resume.pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"longText\", \"x\".repeat(6000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
                   "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
                 ]
               }
@@ -1761,6 +2469,47 @@
           ]
         },
         {
+          "name": "Download resume - token in URL is ignored (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Tokens are accepted only in the `Authorization` header, never in the URL (URLs end up in logs).",
+            "url": {
+              "raw": "{{baseUrl}}/apply?resume={{applicationId}}&access_token={{employerToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "apply"
+              ],
+              "query": [
+                {
+                  "key": "resume",
+                  "value": "{{applicationId}}"
+                },
+                {
+                  "key": "access_token",
+                  "value": "{{employerToken}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Download resume - no token (401)",
           "request": {
             "method": "GET",
@@ -2080,6 +2829,246 @@
                 "exec": [
                   "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
                   "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employer cannot read unrelated users (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Employers can look up only people who applied to their jobs.",
+            "url": {
+              "raw": "{{baseUrl}}/users?id={{adminId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{adminId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update profile - username too long (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{longName}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"longName\", \"u\".repeat(120));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change password (returns a fresh token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "A new password signs out every existing session of the user. When you change your own password the response includes a new `token`.",
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"Passw0rd!changed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Returns a new token\", () => pm.expect(j.token).to.match(/^[\\w-]+\\.[\\w-]+$/));",
+                  "pm.environment.set(\"candidateOldToken\", pm.environment.get(\"candidateToken\"));",
+                  "pm.environment.set(\"candidateToken\", j.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Old token is rejected after password change (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateOldToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New token works",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Is the candidate\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.environment.get(\"candidateId\"))));"
                 ]
               }
             }
@@ -2410,6 +3399,54 @@
               }
             }
           ]
+        },
+        {
+          "name": "Delete unknown user (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "id",
+                  "value": "999999999"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Has error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2546,6 +3583,14 @@
   "variable": [
     {
       "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "failCount",
+      "value": "0"
+    },
+    {
+      "key": "failRun",
       "value": ""
     }
   ]
