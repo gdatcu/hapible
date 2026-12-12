@@ -81,3 +81,42 @@ jobs:
           path: |
             php-server.log
             newman-report.xml
+
+  apache-rules:
+    name: Apache access rules + security headers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start Apache with the repo at /hapible (as on the live server)
+        run: |
+          echo "dummy" > config/secret.key   # must never be downloadable
+          docker run -d --name web -p 8081:80 -v "$PWD:/var/www/html/hapible:ro" php:8.2-apache \
+            bash -c "a2enmod rewrite headers >/dev/null && sed -ri 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf && exec apache2-foreground"
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8081/ && break; sleep 1; done
+
+      - name: Private files are not served, public pages are
+        run: |
+          fail=0
+          code() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8081/hapible/$1"; }
+          expect_blocked() { c=$(code "$1"); if [ "$c" = 403 ] || [ "$c" = 404 ]; then echo "ok   $c  $1"; else echo "FAIL $c  $1 (should be blocked)"; fail=1; fi; }
+          expect_ok() { c=$(code "$1"); if [ "$c" = 200 ]; then echo "ok   $c  $1"; else echo "FAIL $c  $1 (should be 200)"; fail=1; fi; }
+          for p in README.md .gitignore .htaccess .github/workflows/ci.yml router.php \
+                   config/config.php config/secret.key config/config.local.php.example \
+                   database/hapible.sql database/migrations/001_job_details_and_security.sql \
+                   postman/Hapible.postman_collection.json postman/README.md jmeter/build_jmx.py jmeter/Hapible_Performance_Test.jmx \
+                   uploads/ uploads/.htaccess api/controllers/AuthController.php api/lib/bootstrap.php; do
+            expect_blocked "$p"
+          done
+          for p in frontend/index.html frontend/jobs.html frontend/job.html frontend/assets/app.js api-docs/ api-docs/Hapible_API_OpenAPI3.yaml; do
+            expect_ok "$p"
+          done
+          exit $fail
+
+      - name: Security headers on the web app
+        run: |
+          h=$(curl -sI http://127.0.0.1:8081/hapible/frontend/index.html)
+          echo "$h"
+          for name in content-security-policy x-frame-options x-content-type-options referrer-policy permissions-policy; do
+            echo "$h" | grep -qi "^$name:" || { echo "Missing header: $name"; exit 1; }
+          done
