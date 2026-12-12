@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hapible API",
-    "version": "2.0.0",
-    "description": "Job board API: employers post jobs, candidates apply with a resume, admins manage users.\n\n**Authentication:** call `POST /auth`, then send `Authorization: Bearer <token>`.\nTokens are HMAC-signed and valid for 7 days. Roles are re-checked from the database on every request.\n\nErrors are always JSON: `{\"error\": \"message\"}` with a suitable HTTP status (400, 401, 403, 404, 409, 500).\n"
+    "version": "2.1.0",
+    "description": "Job board API: employers post jobs, candidates apply with a resume, admins manage users.\n\n**Authentication:** call `POST /auth`, then send `Authorization: Bearer <token>`.\nTokens are HMAC-signed and valid for 7 days. Roles are re-checked from the database on every request.\n\nErrors are always JSON: `{\"error\": \"message\"}` with a suitable HTTP status (400, 401, 403, 404, 409, 429, 500).\n\nTokens are accepted only in the `Authorization` header. Changing a password signs out every existing session of that user.\nAfter 5 failed sign-ins for the same username/email from the same IP within 15 minutes, `POST /auth` returns 429.\n"
   },
   "servers": [
     {
@@ -209,10 +209,6 @@
           },
           "user": {
             "$ref": "#/components/schemas/User"
-          },
-          "api_key": {
-            "type": "string",
-            "nullable": true
           }
         }
       },
@@ -253,10 +249,100 @@
             "type": "string",
             "format": "date-time"
           },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "example": "Bucharest, Romania"
+          },
+          "work_mode": {
+            "$ref": "#/components/schemas/WorkMode"
+          },
+          "employment_type": {
+            "$ref": "#/components/schemas/EmploymentType"
+          },
+          "salary_min": {
+            "type": "integer",
+            "nullable": true
+          },
+          "salary_max": {
+            "type": "integer",
+            "nullable": true
+          },
+          "salary_currency": {
+            "type": "string",
+            "example": "EUR"
+          },
+          "salary_period": {
+            "type": "string",
+            "enum": [
+              "year",
+              "month",
+              "hour"
+            ]
+          },
           "applicants": {
+            "type": "integer",
+            "description": "Only returned to the job's employer and admins."
+          },
+          "my_application": {
+            "type": "object",
+            "nullable": true,
+            "description": "Only on `GET /jobs?id=N` for candidates.",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "status": {
+                "$ref": "#/components/schemas/ApplicationStatus"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      },
+      "JobPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "per_page": {
+            "type": "integer"
+          },
+          "pages": {
             "type": "integer"
           }
         }
+      },
+      "WorkMode": {
+        "type": "string",
+        "enum": [
+          "onsite",
+          "hybrid",
+          "remote"
+        ]
+      },
+      "EmploymentType": {
+        "type": "string",
+        "enum": [
+          "full_time",
+          "part_time",
+          "contract",
+          "internship",
+          "temporary"
+        ]
       },
       "JobWrite": {
         "type": "object",
@@ -277,15 +363,50 @@
             "description": "Required for every action except create."
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 255
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 20000
           },
           "expires_at": {
             "type": "string",
             "format": "date",
-            "description": "Defaults to +21 days on create."
+            "description": "Defaults to +21 days on create. Must be between today and one year from now."
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "work_mode": {
+            "$ref": "#/components/schemas/WorkMode"
+          },
+          "employment_type": {
+            "$ref": "#/components/schemas/EmploymentType"
+          },
+          "salary_min": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "salary_max": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Must be >= salary_min."
+          },
+          "salary_currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "default": "EUR"
+          },
+          "salary_period": {
+            "type": "string",
+            "enum": [
+              "year",
+              "month",
+              "hour"
+            ],
+            "default": "year"
           },
           "status": {
             "type": "string",
@@ -470,6 +591,9 @@
           },
           "401": {
             "description": "Invalid credentials."
+          },
+          "429": {
+            "description": "Too many failed sign-ins; see the Retry-After header (seconds)."
           }
         }
       }
@@ -479,20 +603,132 @@
         "tags": [
           "Jobs"
         ],
-        "summary": "List all jobs (public)",
+        "summary": "List, search or get jobs (public)",
+        "description": "Public. A token is optional: deactivated jobs are visible only to their employer and to admins.\n* `id=N`: one job (404 when it does not exist or is not visible).\n* Without `page`/`per_page`: a plain array (backwards compatible).\n* With `page` and/or `per_page`: a `JobPage` object.\n",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Searches title, description, company and location."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "expired",
+                "inactive",
+                "all"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "work_mode",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/WorkMode"
+            }
+          },
+          {
+            "name": "employment_type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EmploymentType"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1
+              ]
+            },
+            "description": "Employers and admins - only your own jobs."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "old",
+                "az"
+              ],
+              "default": "new"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Job"
-                  }
+                  "oneOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Job"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/JobPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Job"
+                    }
+                  ]
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         }
       },
@@ -876,7 +1112,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Get your profile (or another user's, for employers/admins)",
+        "summary": "Get your profile (admins - anyone; employers - people who applied to their jobs)",
         "security": [
           {
             "bearerAuth": []
@@ -949,7 +1185,8 @@
                   "password": {
                     "type": "string",
                     "minLength": 8,
-                    "description": "Optional new password."
+                    "maxLength": 200,
+                    "description": "Optional new password. Signs out all existing sessions of the user."
                   }
                 }
               }
@@ -958,11 +1195,19 @@
         },
         "responses": {
           "200": {
-            "description": "Updated",
+            "description": "Updated. `token` is included when you changed your own password (your old token no longer works).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Success"
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -1087,7 +1332,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Delete a user (admin only)",
+        "summary": "Delete a user and their data, including resume files (admin only)",
         "security": [
           {
             "bearerAuth": []
@@ -1117,13 +1362,24 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Success"
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "string"
+                    },
+                    "files_removed": {
+                      "type": "integer"
+                    }
+                  }
                 }
               }
             }
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         }
       }

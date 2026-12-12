@@ -1,14 +1,17 @@
 openapi: 3.0.3
 info:
   title: Hapible API
-  version: '2.0.0'
+  version: '2.1.0'
   description: |
     Job board API: employers post jobs, candidates apply with a resume, admins manage users.
 
     **Authentication:** call `POST /auth`, then send `Authorization: Bearer <token>`.
     Tokens are HMAC-signed and valid for 7 days. Roles are re-checked from the database on every request.
 
-    Errors are always JSON: `{"error": "message"}` with a suitable HTTP status (400, 401, 403, 404, 409, 500).
+    Errors are always JSON: `{"error": "message"}` with a suitable HTTP status (400, 401, 403, 404, 409, 429, 500).
+
+    Tokens are accepted only in the `Authorization` header. Changing a password signs out every existing session of that user.
+    After 5 failed sign-ins for the same username/email from the same IP within 15 minutes, `POST /auth` returns 429.
 servers:
   - url: /api
     description: "Same origin (local dev: http://localhost:8080/api)"
@@ -82,7 +85,6 @@ components:
         message: { type: string }
         token: { type: string }
         user: { $ref: '#/components/schemas/User' }
-        api_key: { type: string, nullable: true }
     Job:
       type: object
       properties:
@@ -95,15 +97,48 @@ components:
         status: { type: string, enum: [active, inactive] }
         expires_at: { type: string, format: date, nullable: true }
         created_at: { type: string, format: date-time }
-        applicants: { type: integer }
+        location: { type: string, nullable: true, example: 'Bucharest, Romania' }
+        work_mode: { $ref: '#/components/schemas/WorkMode' }
+        employment_type: { $ref: '#/components/schemas/EmploymentType' }
+        salary_min: { type: integer, nullable: true }
+        salary_max: { type: integer, nullable: true }
+        salary_currency: { type: string, example: EUR }
+        salary_period: { type: string, enum: [year, month, hour] }
+        applicants: { type: integer, description: Only returned to the job's employer and admins. }
+        my_application:
+          type: object
+          nullable: true
+          description: Only on `GET /jobs?id=N` for candidates.
+          properties: { id: { type: integer }, status: { $ref: '#/components/schemas/ApplicationStatus' }, created_at: { type: string, format: date-time } }
+    JobPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Job' } }
+        total: { type: integer }
+        page: { type: integer }
+        per_page: { type: integer }
+        pages: { type: integer }
+    WorkMode:
+      type: string
+      enum: [onsite, hybrid, remote]
+    EmploymentType:
+      type: string
+      enum: [full_time, part_time, contract, internship, temporary]
     JobWrite:
       type: object
       properties:
         action: { type: string, enum: [create, update, updateStatus, renew, delete], default: create }
         id: { type: integer, description: Required for every action except create. }
-        title: { type: string }
-        description: { type: string }
-        expires_at: { type: string, format: date, description: Defaults to +21 days on create. }
+        title: { type: string, maxLength: 255 }
+        description: { type: string, maxLength: 20000 }
+        expires_at: { type: string, format: date, description: 'Defaults to +21 days on create. Must be between today and one year from now.' }
+        location: { type: string, maxLength: 120 }
+        work_mode: { $ref: '#/components/schemas/WorkMode' }
+        employment_type: { $ref: '#/components/schemas/EmploymentType' }
+        salary_min: { type: integer, minimum: 0 }
+        salary_max: { type: integer, minimum: 0, description: Must be >= salary_min. }
+        salary_currency: { type: string, pattern: '^[A-Z]{3}$', default: EUR }
+        salary_period: { type: string, enum: [year, month, hour], default: year }
         status: { type: string, enum: [active, inactive], description: Used by updateStatus. }
     CandidateApplication:
       type: object
@@ -163,12 +198,39 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/LoginResponse' } } } }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { description: Invalid credentials. }
+        '429': { description: 'Too many failed sign-ins; see the Retry-After header (seconds).' }
   /jobs:
     get:
       tags: [Jobs]
-      summary: List all jobs (public)
+      summary: List, search or get jobs (public)
+      description: |
+        Public. A token is optional: deactivated jobs are visible only to their employer and to admins.
+        * `id=N`: one job (404 when it does not exist or is not visible).
+        * Without `page`/`per_page`: a plain array (backwards compatible).
+        * With `page` and/or `per_page`: a `JobPage` object.
+      parameters:
+        - { name: id, in: query, schema: { type: integer } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: 'Searches title, description, company and location.' }
+        - { name: state, in: query, schema: { type: string, enum: [active, expired, inactive, all], default: all } }
+        - { name: location, in: query, schema: { type: string } }
+        - { name: work_mode, in: query, schema: { $ref: '#/components/schemas/WorkMode' } }
+        - { name: employment_type, in: query, schema: { $ref: '#/components/schemas/EmploymentType' } }
+        - { name: mine, in: query, schema: { type: integer, enum: [1] }, description: Employers and admins - only your own jobs. }
+        - { name: sort, in: query, schema: { type: string, enum: [new, old, az], default: new } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Job' } } } } }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { type: array, items: { $ref: '#/components/schemas/Job' } }
+                  - { $ref: '#/components/schemas/JobPage' }
+                  - { $ref: '#/components/schemas/Job' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: [Jobs]
       summary: Create, update, activate/deactivate or renew a job
@@ -285,7 +347,7 @@ paths:
   /users:
     get:
       tags: [Users]
-      summary: Get your profile (or another user's, for employers/admins)
+      summary: Get your profile (admins - anyone; employers - people who applied to their jobs)
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: id, in: query, schema: { type: integer }, description: Defaults to the current user. }
@@ -309,9 +371,11 @@ paths:
                 username: { type: string }
                 email: { type: string, format: email }
                 company_name: { type: string }
-                password: { type: string, minLength: 8, description: Optional new password. }
+                password: { type: string, minLength: 8, maxLength: 200, description: Optional new password. Signs out all existing sessions of the user. }
       responses:
-        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        '200':
+          description: Updated. `token` is included when you changed your own password (your old token no longer works).
+          content: { application/json: { schema: { type: object, properties: { success: { type: string }, token: { type: string } } } } }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -342,7 +406,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
     delete:
       tags: [Admin]
-      summary: Delete a user (admin only)
+      summary: Delete a user and their data, including resume files (admin only)
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -350,5 +414,6 @@ paths:
           application/x-www-form-urlencoded:
             schema: { type: object, required: [id], properties: { id: { type: integer } } }
       responses:
-        '200': { description: Deleted, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { success: { type: string }, files_removed: { type: integer } } } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
