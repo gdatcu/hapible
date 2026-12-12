@@ -14,14 +14,14 @@ def js(*lines): return {"type": "text/javascript", "exec": list(lines)}
 # what it is missing through the API.
 PREREQ_LIB = [
     'function __rid(){return pm.collectionVariables.get("runId");}',
-    'function __post(p,b,t){const h={"Content-Type":"application/json"};if(t)h.Authorization="Bearer "+t;return pm.sendRequest({url:pm.environment.get("baseUrl")+p,method:"POST",header:h,body:{mode:"raw",raw:JSON.stringify(b)}});}',
-    'async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+"_"+__rid();const b=Object.assign({name:r+" "+__rid(),username:u,email:u+"@example.com",password:pm.environment.get("userPassword"),role:r},e||{});const x=await __post("/register",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+"Id",x.json().id);}}',
-    'async function __emp(){await __user("employerUser","employer",{company_name:"Acme "+__rid()});}',
-    'async function __cand(){await __user("candidateUser","candidate",{});}',
-    'async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post("/auth",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}',
-    'async function __job(){if(pm.environment.get("jobId"))return;await __emp();await __tok("employerToken","employerUser","userPassword","employerId",__emp);const x=await __post("/jobs",{title:"Bootstrap "+__rid(),description:"pre-request",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get("employerToken"));if(x.code===201)pm.environment.set("jobId",x.json().id);}',
-    'async function __temp(){if(pm.environment.get("tempJobId"))return;await __emp();await __tok("employerToken","employerUser","userPassword","employerId",__emp);const x=await __post("/jobs",{title:"Bootstrap temp "+__rid(),description:"delete me"},pm.environment.get("employerToken"));if(x.code===201)pm.environment.set("tempJobId",x.json().id);}',
-    'async function __app(){if(pm.environment.get("applicationId"))return;await __cand();await __tok("candidateToken","candidateUser","userPassword","candidateId",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get("baseUrl")+"/apply",method:"POST",header:{Authorization:"Bearer "+pm.environment.get("candidateToken")},body:{mode:"formdata",formdata:[{key:"job_id",value:pm.environment.get("jobId"),type:"text"},{key:"message",value:"bootstrap",type:"text"},{key:"resume",src:"sample-resume.pdf",type:"file"}]}});if(s.code===201)pm.environment.set("applicationId",s.json().id);}',
+    'function __post(p,b,t,cb){const h={"Content-Type":"application/json"};if(t)h.Authorization="Bearer "+t;pm.sendRequest({url:pm.environment.get("baseUrl")+p,method:"POST",header:h,body:{mode:"raw",raw:JSON.stringify(b)}},function(e,x){if(cb)cb(e,x);});}',
+    'function __user(v,r,e,cb){if(pm.environment.get(v))return cb&&cb();const u=r+"_"+__rid();const b=Object.assign({name:r+" "+__rid(),username:u,email:u+"@example.com",password:pm.environment.get("userPassword"),role:r},e||{});__post("/register",b,null,function(er,x){if(!er&&x&&x.code===201){pm.environment.set(v,u);pm.environment.set(r+"Id",x.json().id);}if(cb)cb();});}',
+    'function __emp(cb){__user("employerUser","employer",{company_name:"Acme "+__rid()},cb);}',
+    'function __cand(cb){__user("candidateUser","candidate",{},cb);}',
+    'function __tok(tv,uv,pv,iv,f,cb){if(pm.environment.get(tv))return cb&&cb();const go=function(){__post("/auth",{username:pm.environment.get(uv),password:pm.environment.get(pv)},null,function(er,x){if(!er&&x&&x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}if(cb)cb();});};if(!pm.environment.get(uv)&&f)f(go);else go();}',
+    'function __job(cb){if(pm.environment.get("jobId"))return cb&&cb();__emp(function(){__tok("employerToken","employerUser","userPassword","employerId",__emp,function(){__post("/jobs",{title:"Bootstrap "+__rid(),description:"pre-request",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get("employerToken"),function(er,x){if(!er&&x&&x.code===201)pm.environment.set("jobId",x.json().id);if(cb)cb();});});});}',
+    'function __temp(cb){if(pm.environment.get("tempJobId"))return cb&&cb();__emp(function(){__tok("employerToken","employerUser","userPassword","employerId",__emp,function(){__post("/jobs",{title:"Bootstrap temp "+__rid(),description:"delete me"},pm.environment.get("employerToken"),function(er,x){if(!er&&x&&x.code===201)pm.environment.set("tempJobId",x.json().id);if(cb)cb();});});});}',
+    'function __seq(s){(function run(i){if(i>=s.length)return;s[i](function(){run(i+1);});})(0);}',
 ]
 
 def _consumed(text):
@@ -41,18 +41,17 @@ def _boot_lines(consumed, extra):
     def add(s):
         if s not in out: out.append(s)
     if "adminToken" in c or "adminId" in c:
-        add('await __tok("adminToken","adminUser","adminPass","adminId",null);')
+        add('function(n){__tok("adminToken","adminUser","adminPass","adminId",null,n);}')
     if {"employerToken", "employerId"} & c:
-        add('await __tok("employerToken","employerUser","userPassword","employerId",__emp);')
+        add('function(n){__tok("employerToken","employerUser","userPassword","employerId",__emp,n);}')
     elif "employerUser" in c:
-        add("await __emp();")
+        add("function(n){__emp(n);}")
     if {"candidateToken", "candidateId"} & c:
-        add('await __tok("candidateToken","candidateUser","userPassword","candidateId",__cand);')
+        add('function(n){__tok("candidateToken","candidateUser","userPassword","candidateId",__cand,n);}')
     elif "candidateUser" in c:
-        add("await __cand();")
-    if "jobId" in c: add("await __job();")
-    if "tempJobId" in c: add("await __temp();")
-    if "applicationId" in c: add("await __app();")
+        add("function(n){__cand(n);}")
+    if "jobId" in c: add("function(n){__job(n);}")
+    if "tempJobId" in c: add("function(n){__temp(n);}")
     return out
 
 
@@ -79,7 +78,8 @@ def req(name, method, path, doc, tests, *, auth="bearer", token="adminToken", bo
     item = {"name": name, "request": r, "event": ev}
     calls = _boot_lines(_consumed(_all_text(item)), ensure)
     if calls:
-        lib = PREREQ_LIB + calls
+        seq = ["__seq(["] + ["  " + s + "," for s in calls] + ["]);"]
+        lib = PREREQ_LIB + seq
         existing = next((e for e in ev if e["listen"] == "prerequest"), None)
         if existing:
             existing["script"]["exec"] = lib + existing["script"]["exec"]
@@ -246,7 +246,7 @@ apps = folder("3. Applications", """Candidates apply once per job with a PDF/DOC
         {"key": "message", "value": "I would love to join the team!", "type": "text"},
         {"key": "resume", "type": "file", "src": "sample-resume.pdf"}]),
     req("Apply twice (409)", "POST", "apply", "Only one application per job per candidate.", [STATUS(409), ERR()], token="candidateToken", formdata=[
-        {"key": "job_id", "value": "{{jobId}}", "type": "text"}, {"key": "resume", "type": "file", "src": "sample-resume.pdf"}], ensure=["applicationId"]),
+        {"key": "job_id", "value": "{{jobId}}", "type": "text"}, {"key": "resume", "type": "file", "src": "sample-resume.pdf"}]),
     req("Apply - cover note too long (400)", "POST", "apply", "Cover notes are limited to 5000 characters.", [STATUS(400), ERR()], token="candidateToken", formdata=[
         {"key": "job_id", "value": "{{jobId}}", "type": "text"}, {"key": "message", "value": "{{longText}}", "type": "text"},
         {"key": "resume", "type": "file", "src": "sample-resume.pdf"}], pre=['pm.variables.set("longText", "x".repeat(6000));']),
