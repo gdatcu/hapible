@@ -3,3 +3,10 @@ config/secret.key
 uploads/*
 !uploads/.htaccess
 !uploads/.gitkeep
+
+# Local tooling state (Kilo agent plans/worktrees, Postman local workspace)
+.kilo/worktrees/
+.kilo/plans/
+.kilo/agent-manager.json
+postman/.postman/
+postman/postman/
