@@ -38,8 +38,8 @@ jobs:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          REMOTE_DIR: ${{ vars.REMOTE_DIR }}
-          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+          REMOTE_DIR: ${{ vars.REMOTE_DIR || secrets.REMOTE_DIR }}
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL || secrets.HEALTHCHECK_URL }}
           HAPIBLE_DB_HOST: ${{ secrets.HAPIBLE_DB_HOST }}
           HAPIBLE_DB_USER: ${{ secrets.HAPIBLE_DB_USER }}
           HAPIBLE_DB_PASS: ${{ secrets.HAPIBLE_DB_PASS }}
@@ -86,7 +86,7 @@ jobs:
           protocol: ftps
           port: 21
           security: loose
-          server-dir: ${{ vars.REMOTE_DIR }}
+          server-dir: ${{ vars.REMOTE_DIR || secrets.REMOTE_DIR }}
           exclude: |
             **/.git*
             **/.git*/**
@@ -102,8 +102,8 @@ jobs:
         run: |
           code=$(curl -sS -o /dev/null -w '%{http_code}' \
             --retry 6 --retry-delay 5 --retry-all-errors \
-            "${{ vars.HEALTHCHECK_URL }}")
-          echo "GET ${{ vars.HEALTHCHECK_URL }} -> HTTP $code"
+            "${{ vars.HEALTHCHECK_URL || secrets.HEALTHCHECK_URL }}")
+          echo "GET ${{ vars.HEALTHCHECK_URL || secrets.HEALTHCHECK_URL }} -> HTTP $code"
           if [ "$code" != "200" ]; then
             echo "::error::Production did not return 200 (got $code). Check the PHP-FPM/Apache log for 'Hapible DB connection failed'."
             exit 1
