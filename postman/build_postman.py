@@ -1,14 +1,63 @@
 #!/usr/bin/env python3
 """Generates postman/Hapible.postman_collection.json and the environments."""
-import json, pathlib, uuid
+import json, pathlib, re, uuid
 
 OUT = pathlib.Path(__file__).parent
 URL = "{{baseUrl}}"
 
 def js(*lines): return {"type": "text/javascript", "exec": list(lines)}
 
+# Shared pre-request library. Each request that consumes a stored variable gets
+# this library plus the calls it needs, prepended to its pre-request script. Every
+# helper returns immediately when the value is already present, so an in-order run
+# (Setup -> ... -> Cleanup) is unaffected; a standalone or re-run request bootstraps
+# what it is missing through the API.
+PREREQ_LIB = [
+    'function __rid(){return pm.collectionVariables.get("runId");}',
+    'function __post(p,b,t){const h={"Content-Type":"application/json"};if(t)h.Authorization="Bearer "+t;return pm.sendRequest({url:pm.environment.get("baseUrl")+p,method:"POST",header:h,body:{mode:"raw",raw:JSON.stringify(b)}});}',
+    'async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+"_"+__rid();const b=Object.assign({name:r+" "+__rid(),username:u,email:u+"@example.com",password:pm.environment.get("userPassword"),role:r},e||{});const x=await __post("/register",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+"Id",x.json().id);}}',
+    'async function __emp(){await __user("employerUser","employer",{company_name:"Acme "+__rid()});}',
+    'async function __cand(){await __user("candidateUser","candidate",{});}',
+    'async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post("/auth",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}',
+    'async function __job(){if(pm.environment.get("jobId"))return;await __emp();await __tok("employerToken","employerUser","userPassword","employerId",__emp);const x=await __post("/jobs",{title:"Bootstrap "+__rid(),description:"pre-request",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get("employerToken"));if(x.code===201)pm.environment.set("jobId",x.json().id);}',
+    'async function __temp(){if(pm.environment.get("tempJobId"))return;await __emp();await __tok("employerToken","employerUser","userPassword","employerId",__emp);const x=await __post("/jobs",{title:"Bootstrap temp "+__rid(),description:"delete me"},pm.environment.get("employerToken"));if(x.code===201)pm.environment.set("tempJobId",x.json().id);}',
+    'async function __app(){if(pm.environment.get("applicationId"))return;await __cand();await __tok("candidateToken","candidateUser","userPassword","candidateId",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get("baseUrl")+"/apply",method:"POST",header:{Authorization:"Bearer "+pm.environment.get("candidateToken")},body:{mode:"formdata",formdata:[{key:"job_id",value:pm.environment.get("jobId"),type:"text"},{key:"message",value:"bootstrap",type:"text"},{key:"resume",src:"sample-resume.pdf",type:"file"}]}});if(s.code===201)pm.environment.set("applicationId",s.json().id);}',
+]
+
+def _consumed(text):
+    """Variables a request relies on: {{var}} in body/url and environment.get("var") in scripts."""
+    return set(re.findall(r"\{\{\s*([\w$]+)\s*\}\}", text)) \
+        | set(re.findall(r'environment\.get\(\s*"([\w$]+)"', text))
+
+def _all_text(obj):
+    if isinstance(obj, str): return obj
+    if isinstance(obj, dict): return " ".join(_all_text(v) for v in obj.values())
+    if isinstance(obj, list): return " ".join(_all_text(v) for v in obj)
+    return ""
+
+def _boot_lines(consumed, extra):
+    c = set(consumed) | set(extra or [])
+    out = []
+    def add(s):
+        if s not in out: out.append(s)
+    if "adminToken" in c or "adminId" in c:
+        add('await __tok("adminToken","adminUser","adminPass","adminId",null);')
+    if {"employerToken", "employerId"} & c:
+        add('await __tok("employerToken","employerUser","userPassword","employerId",__emp);')
+    elif "employerUser" in c:
+        add("await __emp();")
+    if {"candidateToken", "candidateId"} & c:
+        add('await __tok("candidateToken","candidateUser","userPassword","candidateId",__cand);')
+    elif "candidateUser" in c:
+        add("await __cand();")
+    if "jobId" in c: add("await __job();")
+    if "tempJobId" in c: add("await __temp();")
+    if "applicationId" in c: add("await __app();")
+    return out
+
+
 def req(name, method, path, doc, tests, *, auth="bearer", token="adminToken", body=None, form=None,
-        raw=None, query=None, pre=None, headers=None, formdata=None):
+        raw=None, query=None, pre=None, headers=None, formdata=None, ensure=None):
     r = {"method": method, "header": list(headers or []), "description": doc,
          "url": {"raw": f"{URL}/{path}", "host": ["{{baseUrl}}"], "path": path.split("/")}}
     if query:
@@ -27,7 +76,16 @@ def req(name, method, path, doc, tests, *, auth="bearer", token="adminToken", bo
         r["body"] = {"mode": "formdata", "formdata": formdata}
     ev = [{"listen": "test", "script": js(*tests)}]
     if pre: ev.insert(0, {"listen": "prerequest", "script": js(*pre)})
-    return {"name": name, "request": r, "event": ev}
+    item = {"name": name, "request": r, "event": ev}
+    calls = _boot_lines(_consumed(_all_text(item)), ensure)
+    if calls:
+        lib = PREREQ_LIB + calls
+        existing = next((e for e in ev if e["listen"] == "prerequest"), None)
+        if existing:
+            existing["script"]["exec"] = lib + existing["script"]["exec"]
+        else:
+            ev.insert(0, {"listen": "prerequest", "script": js(*lib)})
+    return item
 
 def folder(name, desc, items): return {"name": name, "description": desc, "item": items}
 
@@ -70,7 +128,7 @@ setup = folder("1. Setup & Auth", """Run this folder first. It creates a fresh e
              "Creates a candidate account. (`jobseeker` is accepted as an alias of `candidate`.)"),
     req("Register - duplicate is rejected (409)", "POST", "register", "Registering the same username/email again must fail.", [
         STATUS(409), ERR()], auth="none",
-        raw={"name": "Dup", "username": "candidate_{{runId}}", "email": "candidate_{{runId}}@example.com", "password": "{{userPassword}}", "role": "candidate"}),
+        raw={"name": "Dup", "username": "candidate_{{runId}}", "email": "candidate_{{runId}}@example.com", "password": "{{userPassword}}", "role": "candidate"}, ensure=["candidateUser"]),
     req("Register - weak password (400)", "POST", "register", "Passwords must be at least 8 characters.", [STATUS(400), ERR()], auth="none",
         raw={"name": "X", "username": "weak_{{runId}}", "email": "weak_{{runId}}@example.com", "password": "123", "role": "candidate"}),
     login("Login - admin", "adminUser", "adminPass", "adminToken", "adminId", "admin",
@@ -188,7 +246,7 @@ apps = folder("3. Applications", """Candidates apply once per job with a PDF/DOC
         {"key": "message", "value": "I would love to join the team!", "type": "text"},
         {"key": "resume", "type": "file", "src": "sample-resume.pdf"}]),
     req("Apply twice (409)", "POST", "apply", "Only one application per job per candidate.", [STATUS(409), ERR()], token="candidateToken", formdata=[
-        {"key": "job_id", "value": "{{jobId}}", "type": "text"}, {"key": "resume", "type": "file", "src": "sample-resume.pdf"}]),
+        {"key": "job_id", "value": "{{jobId}}", "type": "text"}, {"key": "resume", "type": "file", "src": "sample-resume.pdf"}], ensure=["applicationId"]),
     req("Apply - cover note too long (400)", "POST", "apply", "Cover notes are limited to 5000 characters.", [STATUS(400), ERR()], token="candidateToken", formdata=[
         {"key": "job_id", "value": "{{jobId}}", "type": "text"}, {"key": "message", "value": "{{longText}}", "type": "text"},
         {"key": "resume", "type": "file", "src": "sample-resume.pdf"}], pre=['pm.variables.set("longText", "x".repeat(6000));']),
@@ -246,7 +304,7 @@ users = folder("4. Users", "Profile endpoints. Users edit only themselves; admin
         STATUS(200), 'pm.test("Confirms update", () => pm.expect(pm.response.json().success).to.eql("User updated"));'],
         token="candidateToken", raw={"name": "Candidate Renamed {{runId}}"}),
     req("Update profile - duplicate email (409)", "POST", "users", "", [STATUS(409), ERR()], token="candidateToken",
-        raw={"email": "employer_{{runId}}@example.com"}),
+        raw={"email": "employer_{{runId}}@example.com"}, ensure=["employerUser"]),
     req("Employer cannot read unrelated users (403)", "GET", "users", "Employers can look up only people who applied to their jobs.", [STATUS(403), ERR()],
         token="employerToken", query=[("id", "{{adminId}}")]),
     req("Update profile - username too long (400)", "POST", "users", "", [STATUS(400), ERR()], token="candidateToken",

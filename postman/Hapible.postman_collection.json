@@ -141,6 +141,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __cand();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -286,6 +304,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __emp();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -339,6 +375,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __cand();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -391,6 +445,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __cand();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -645,6 +717,16 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
                   "pm.variables.set(\"futureDate\", new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10));"
                 ]
               }
@@ -689,6 +771,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __job();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -787,6 +887,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __job();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -875,6 +993,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -933,6 +1069,16 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
                   "pm.variables.set(\"longTitle\", \"x\".repeat(300));"
                 ]
               }
@@ -991,6 +1137,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1043,6 +1207,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1097,6 +1279,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1149,6 +1349,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1249,6 +1467,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1306,6 +1542,17 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __job();",
                   "pm.variables.set(\"futureDate\", new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10));"
                 ]
               }
@@ -1364,6 +1611,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);",
+                  "await __job();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1417,6 +1683,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __job();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1454,6 +1739,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __job();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1499,6 +1802,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __job();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1553,6 +1875,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __job();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1604,6 +1945,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __job();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1658,6 +2018,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __job();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1710,6 +2089,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1757,6 +2154,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __temp();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1823,6 +2239,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);",
+                  "await __job();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1878,6 +2313,26 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);",
+                  "await __job();",
+                  "await __app();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1942,6 +2397,17 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);",
+                  "await __job();",
                   "pm.variables.set(\"longText\", \"x\".repeat(6000));"
                 ]
               }
@@ -2001,6 +2467,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __job();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2039,6 +2524,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);",
+                  "await __app();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2087,6 +2591,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __app();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2139,6 +2662,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2183,6 +2724,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2243,6 +2802,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __app();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2300,6 +2878,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __app();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2360,6 +2957,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);",
+                  "await __app();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2404,6 +3020,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2457,6 +3091,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __app();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2499,6 +3152,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __app();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2535,6 +3207,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __app();"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2583,6 +3273,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);",
+                  "await __app();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2626,6 +3335,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2673,6 +3400,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2716,6 +3462,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2770,6 +3534,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2823,6 +3605,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __emp();",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2867,6 +3668,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"adminToken\",\"adminUser\",\"adminPass\",\"adminId\",null);",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -2925,6 +3745,16 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);",
                   "pm.variables.set(\"longName\", \"u\".repeat(120));"
                 ]
               }
@@ -2982,6 +3812,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -3063,6 +3911,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -3139,6 +4005,26 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"adminToken\",\"adminUser\",\"adminPass\",\"adminId\",null);",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -3178,6 +4064,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -3232,6 +4136,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"adminToken\",\"adminUser\",\"adminPass\",\"adminId\",null);",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -3284,6 +4207,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"adminToken\",\"adminUser\",\"adminPass\",\"adminId\",null);",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -3335,6 +4277,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"adminToken\",\"adminUser\",\"adminPass\",\"adminId\",null);",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -3389,6 +4350,24 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"adminToken\",\"adminUser\",\"adminPass\",\"adminId\",null);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -3436,6 +4415,24 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"adminToken\",\"adminUser\",\"adminPass\",\"adminId\",null);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -3491,6 +4488,25 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"adminToken\",\"adminUser\",\"adminPass\",\"adminId\",null);",
+                  "await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -3537,6 +4553,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function __rid(){return pm.collectionVariables.get(\"runId\");}",
+                  "function __post(p,b,t){const h={\"Content-Type\":\"application/json\"};if(t)h.Authorization=\"Bearer \"+t;return pm.sendRequest({url:pm.environment.get(\"baseUrl\")+p,method:\"POST\",header:h,body:{mode:\"raw\",raw:JSON.stringify(b)}});}",
+                  "async function __user(v,r,e){if(pm.environment.get(v))return;const u=r+\"_\"+__rid();const b=Object.assign({name:r+\" \"+__rid(),username:u,email:u+\"@example.com\",password:pm.environment.get(\"userPassword\"),role:r},e||{});const x=await __post(\"/register\",b);if(x.code===201){pm.environment.set(v,u);pm.environment.set(r+\"Id\",x.json().id);}}",
+                  "async function __emp(){await __user(\"employerUser\",\"employer\",{company_name:\"Acme \"+__rid()});}",
+                  "async function __cand(){await __user(\"candidateUser\",\"candidate\",{});}",
+                  "async function __tok(tv,uv,pv,iv,f){if(pm.environment.get(tv))return;if(!pm.environment.get(uv)&&f)await f();const x=await __post(\"/auth\",{username:pm.environment.get(uv),password:pm.environment.get(pv)});if(x.code===200){const j=x.json();pm.environment.set(tv,j.token);pm.environment.set(iv,j.user.id);}}",
+                  "async function __job(){if(pm.environment.get(\"jobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap \"+__rid(),description:\"pre-request\",expires_at:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"jobId\",x.json().id);}",
+                  "async function __temp(){if(pm.environment.get(\"tempJobId\"))return;await __emp();await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);const x=await __post(\"/jobs\",{title:\"Bootstrap temp \"+__rid(),description:\"delete me\"},pm.environment.get(\"employerToken\"));if(x.code===201)pm.environment.set(\"tempJobId\",x.json().id);}",
+                  "async function __app(){if(pm.environment.get(\"applicationId\"))return;await __cand();await __tok(\"candidateToken\",\"candidateUser\",\"userPassword\",\"candidateId\",__cand);await __job();const s=await pm.sendRequest({url:pm.environment.get(\"baseUrl\")+\"/apply\",method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"candidateToken\")},body:{mode:\"formdata\",formdata:[{key:\"job_id\",value:pm.environment.get(\"jobId\"),type:\"text\"},{key:\"message\",value:\"bootstrap\",type:\"text\"},{key:\"resume\",src:\"sample-resume.pdf\",type:\"file\"}]}});if(s.code===201)pm.environment.set(\"applicationId\",s.json().id);}",
+                  "await __tok(\"adminToken\",\"adminUser\",\"adminPass\",\"adminId\",null);",
+                  "await __tok(\"employerToken\",\"employerUser\",\"userPassword\",\"employerId\",__emp);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
