@@ -39,3 +39,5 @@ Credentials can also come from `HAPIBLE_DB_HOST/USER/PASS/NAME` environment vari
 - Tokens are HMAC-signed and roles are re-checked from the DB on every request.
 - Resumes are stored outside public access and served only to the applicant, the job owner, or an admin.
 - The old DB password was committed to git history — **rotate it**.
+
+Full API reference: open `/api-docs/` (Swagger UI, spec in `api-docs/Hapible_API_OpenAPI3.yaml`).
