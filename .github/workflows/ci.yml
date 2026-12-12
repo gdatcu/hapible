@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    name: PHP lint + API tests (Newman)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: hapible
+          MYSQL_USER: hapible
+          MYSQL_PASSWORD: hapible
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      HAPIBLE_DB_HOST: 127.0.0.1
+      HAPIBLE_DB_USER: hapible
+      HAPIBLE_DB_PASS: hapible
+      HAPIBLE_DB_NAME: hapible
+      HAPIBLE_SECRET: ci-only-signing-secret-do-not-use-in-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mysqli
+          coverage: none
+
+      - name: Lint PHP
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Create schema (+ migrations)
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot < database/hapible.sql
+          for f in database/migrations/*.sql; do
+            [ -e "$f" ] || continue
+            echo "Applying $f"
+            mysql -h 127.0.0.1 -uroot -proot hapible < "$f"
+          done
+
+      - name: Start API (PHP built-in server)
+        run: |
+          php -S 127.0.0.1:8080 router.php > php-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8080/api/jobs > /dev/null && exit 0
+            sleep 1
+          done
+          echo "API did not start"; cat php-server.log; exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Postman collection
+        run: >
+          npx --yes newman@6 run postman/Hapible.postman_collection.json
+          -e postman/Hapible.local.postman_environment.json
+          --env-var baseUrl=http://127.0.0.1:8080/api
+          --working-dir postman
+          --reporters cli,junit --reporter-junit-export newman-report.xml
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-logs
+          path: |
+            php-server.log
+            newman-report.xml
