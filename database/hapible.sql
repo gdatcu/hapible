@@ -1,5 +1,6 @@
 -- Hapible schema (MySQL 5.7+ / MariaDB 10.3+)
 -- Usage: mysql -u root -p < database/hapible.sql
+--        then apply every file in database/migrations/ in order (see README).
 CREATE DATABASE IF NOT EXISTS hapible CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE hapible;
 
