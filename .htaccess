@@ -1,2 +1,11 @@
+Options -Indexes
 RewriteEngine On
 RewriteRule ^$ frontend/index.html [R=302,L]
+
+# Only frontend/, api/ and api-docs/ are part of the website. Everything else in the
+# repository (docs, tests, schema, config, CI files) must not be downloadable.
+# config/, database/, postman/, jmeter/ and uploads/ also deny everything in their own .htaccess.
+RedirectMatch 404 "/\.(?!well-known/)"
+<FilesMatch "(\.(md|sql|py|jmx|example|key|log|bak|sh|dist)$|^router\.php$)">
+    Require all denied
+</FilesMatch>
