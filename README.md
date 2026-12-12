@@ -34,6 +34,41 @@ Default admin: `admin` / `ChangeMe!123` — **change it immediately** (Profile �
   new code: the API needs the new columns.
 - **Credentials:** `config/config.local.php`, or the `HAPIBLE_DB_HOST/USER/PASS/NAME` and `HAPIBLE_SECRET` environment variables.
 
+### Automated deploy (GitHub Actions)
+
+Pushing to `master` (or running *Deploy to production* manually) executes `.github/workflows/deploy.yml`: it lints the
+PHP, generates `config/config.local.php` from repository secrets, uploads the repo over FTPS, then fails the run unless
+the configured health-check URL returns `200`.
+
+Required repository **secrets** (`Settings → Secrets and variables → Actions → Secrets`): `FTP_SERVER`,
+`FTP_USERNAME`, `FTP_PASSWORD`, `HAPIBLE_DB_HOST`, `HAPIBLE_DB_USER`, `HAPIBLE_DB_PASS`, `HAPIBLE_DB_NAME`,
+`HAPIBLE_SECRET`. Required **variables** (same page → Variables): `REMOTE_DIR` (the FTP root of the app, `./`) and
+`HEALTHCHECK_URL`.
+
+### Troubleshooting the 500
+
+#### "Database connection failed. Check config/config.local.php or HAPIBLE_DB_* variables."
+
+That exact JSON (HTTP 500) means the API could not connect to MySQL while loading `config/config.php`. It fires during bootstrap, **before** routing, so **every** endpoint returns it — the request path or payload is irrelevant. The cause is always the environment configuration, not the endpoint.
+
+The API deliberately never exposes DB details in the response. The real cause is written to the PHP error log by `config/config.php`:
+
+```
+Hapible DB connection failed (<cause>): host=<host> db=<db> user=<user> err=<mysqli error>
+```
+
+`<cause>` reads `configured credentials rejected/unreachable` when a `config.local.php` or `HAPIBLE_DB_*` setting was found, or `no configuration found, defaults in use` when the defaults were used. Check the PHP-FPM / Apache error log for that line.
+
+Fix it via a config file (`cp config/config.local.php.example config/config.local.php`, then the DB setup in [Run locally](#run-locally)) or the `HAPIBLE_DB_*` environment variables.
+
+**PHP-FPM env caveat:** `getenv()` only sees variables passed into the pool (`env[HAPIBLE_DB_HOST] = ...` in the pool config) or pools configured with `clear_env = no`. Under Apache, the variables must be visible to PHP (e.g. via `SetEnv`/`PassEnv` or the FPM proxy). If they are set in a shell only, PHP will not see them and the defaults will be used.
+
+**`localhost` vs `127.0.0.1`:** `localhost` resolves to a Unix socket, which may differ from the socket MySQL listens on. Use `127.0.0.1` to force a TCP connection when the socket is missing or MySQL listens only on TCP.
+
+#### `{"error":"Server configuration error."}` (HTTP 500)
+
+The API could not obtain a token-signing secret. `config/` must be writable so `config/secret.key` can be generated on first run, or `HAPIBLE_SECRET` must be set. If neither is possible, the API **fails closed** deliberately: it will not sign tokens with an empty key. The error log contains a `Hapible secret setup failed: ...` line. Recover by making `config/` writable or by setting `HAPIBLE_SECRET`.
+
 ## API (JSON, `Authorization: Bearer <token>`)
 
 | Endpoint | Notes |
