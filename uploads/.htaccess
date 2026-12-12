@@ -1,0 +1,3 @@
+Options -Indexes
+# Resumes are served through the API only.
+Require all denied

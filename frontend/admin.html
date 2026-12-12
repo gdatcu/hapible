@@ -1,95 +1,45 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Panel</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Users · Hapible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/app.css">
 </head>
-<body class="bg-light">
-    <!-- 🔁 Load navbar -->
-    <div id="navbar-placeholder"></div>
+<body>
+<div id="navbar"></div>
 
-    <div class="container mt-5">
-        <h2 class="text-center">Admin Panel</h2>
-        <p class="text-muted text-center mb-3" id="admin-msg">Welcome, administrator. You may manage user roles below.</p>
+<main class="container pb-5">
+  <div class="page-head"><div><h1>Users</h1><p id="count"></p></div>
+    <div class="input-icon" style="min-width:260px"><i class="bi bi-search"></i><input id="q" class="form-control" placeholder="Search users"></div></div>
+  <div class="app-card p-0"><div class="table-responsive"><table class="table app-table"><thead><tr><th class="ps-4">User</th><th>Email</th><th>Company</th><th>Role</th><th class="pe-4"></th></tr></thead><tbody id="body"></tbody></table></div></div>
+</main>
 
-        <!-- 🔓 Everyone can use this form (no role restriction) -->
-        <form id="updateRoleForm" class="p-3 shadow bg-white rounded">
-            <div class="mb-3">
-                <label class="form-label">User ID</label>
-                <input type="number" name="id" class="form-control" required>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Role</label>
-                <select name="role" class="form-control" required>
-                    <option value="admin">Admin</option>
-                    <option value="employer">Employer</option>
-                    <option value="jobseeker">Job Seeker</option>
-                </select>
-            </div>
-            <button type="submit" class="btn btn-danger w-100">Update Role</button>
-        </form>
-    </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/app.js"></script>
+<script>
 
-    <script>
-        // 🔐 Login check only — not role based
-        const token = localStorage.getItem("token");
-        if (!token) {
-            alert("You must be logged in to access the admin panel.");
-            window.location.href = "login.html";
-        }
+const { esc } = Hapible;
+let me, users = [];
+function render() {
+  const t = q.value.trim().toLowerCase();
+  const l = users.filter(u => !t || [u.name, u.username, u.email, u.company_name].some(x => (x || '').toLowerCase().includes(t)));
+  count.textContent = `${l.length} of ${users.length} users`;
+  body.innerHTML = l.map(u => `<tr>
+    <td class="ps-4"><div class="d-flex align-items-center gap-2"><span class="avatar">${esc((u.name || u.username)[0].toUpperCase())}</span><div><div class="fw-semibold">${esc(u.name || u.username)}</div><div class="text-muted small">@${esc(u.username)}</div></div></div></td>
+    <td>${esc(u.email)}</td><td>${esc(u.company_name || '—')}</td>
+    <td><select class="form-select form-select-sm w-auto" ${u.id == me.id ? 'disabled' : ''} onchange="setRole(${u.id}, this.value)">${['candidate', 'employer', 'admin'].map(r => `<option ${r === u.role ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+    <td class="pe-4 text-end">${u.id == me.id ? '<span class="badge soft-primary">You</span>' : `<button class="btn btn-soft btn-sm text-danger" onclick="rm(${u.id})"><i class="bi bi-trash"></i></button>`}</td></tr>`).join('');
+}
+window.setRole = async (id, role) => { try { await Hapible.api('admin', { method: 'POST', body: { id, role } }); Hapible.toast('Role updated'); } catch (ex) { Hapible.toast(ex.message, 'danger'); load(); } };
+window.rm = async id => { if (!confirm('Delete this user and all their data?')) return; try { await Hapible.api('admin', { method: 'DELETE', body: { id } }); Hapible.toast('User deleted'); load(); } catch (ex) { Hapible.toast(ex.message, 'danger'); } };
+async function load() { users = await Hapible.api('admin'); render(); }
+q.oninput = render;
+Hapible.init({ roles: ['admin'] }).then(u => { me = u; load().catch(ex => Hapible.toast(ex.message, 'danger')); });
 
-        // Load and display user info from token
-        fetch("navbar.html")
-            .then(res => res.text())
-            .then(html => {
-                document.getElementById("navbar-placeholder").innerHTML = html;
-                showUserInfo();
-            });
-
-        function showUserInfo() {
-            const token = localStorage.getItem("token");
-            if (!token) return;
-
-            try {
-                const decoded = atob(token); // "userId:role"
-                const [userId, role] = decoded.split(":");
-
-                fetch(`/hapible/api/users?id=${userId}`)
-                    .then(res => res.json())
-                    .then(user => {
-                        const name = user.name;
-                        const userInfoEl = document.getElementById("user-info");
-                        if (userInfoEl) {
-                            userInfoEl.textContent = `${name} (${role})`;
-                        }
-                    });
-            } catch (err) {
-                console.error("Invalid token:", err);
-                localStorage.removeItem("token");
-                window.location.href = "login.html";
-            }
-        }
-
-        // 🔓 No backend role check — any user can submit
-        document.getElementById("updateRoleForm").addEventListener("submit", function(event) {
-            event.preventDefault();
-            fetch('/hapible/api/admin', {
-                method: 'POST',
-                body: new FormData(this)
-            })
-            .then(response => response.json())
-            .then(data => {
-                alert("Role updated!");
-            });
-        });
-
-        function logout() {
-            localStorage.removeItem("token");
-            alert("Logged out.");
-            window.location.href = "login.html";
-        }
-    </script>
+</script>
 </body>
 </html>

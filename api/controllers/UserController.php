@@ -1,38 +1,36 @@
 <?php
-require __DIR__ . '/../../config/config.php';
-
 class UserController {
     public static function handle() {
-        switch ($_SERVER["REQUEST_METHOD"]) {
-            case "GET":
-                self::getUser(); break;
-            case "POST":
-                self::updateUser(); break;
+        $me = Auth::require();
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+            $id = isset($_GET['id']) ? (int)$_GET['id'] : (int)$me['id'];
+            if ($id !== (int)$me['id'] && $me['role'] === 'candidate') Http::error("Forbidden.", 403);
+            $u = row("SELECT id, username, name, email, role, company_name FROM users WHERE id = ?", "i", [$id]);
+            if (!$u) Http::error("User not found", 404);
+            Http::json($u);
         }
-    }
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $in = Http::input();
+            $id = (int)($in['id'] ?? $me['id']);
+            if ($id !== (int)$me['id'] && $me['role'] !== 'admin') Http::error("Forbidden.", 403);
+            $u = row("SELECT * FROM users WHERE id = ?", "i", [$id]);
+            if (!$u) Http::error("User not found", 404);
 
-    public static function getUser() {
-        global $conn;
-        $id = $_GET['id'] ?? 1;
-        $result = $conn->query("SELECT id, username, name, email, role FROM users WHERE id = $id");
-
-        if ($result->num_rows > 0) {
-            echo json_encode($result->fetch_assoc());
-        } else {
-            echo json_encode(["error" => "User not found"]);
+            $name = trim((string)($in['name'] ?? $u['name']));
+            $email = trim((string)($in['email'] ?? $u['email']));
+            $username = trim((string)($in['username'] ?? $u['username']));
+            $company = trim((string)($in['company_name'] ?? $u['company_name']));
+            if ($username === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) Http::error("Valid username and email are required.");
+            if (row("SELECT id FROM users WHERE (username = ? OR email = ?) AND id <> ?", "ssi", [$username, $email, $id])) {
+                Http::error("Username or email already in use.", 409);
+            }
+            q("UPDATE users SET name=?, username=?, email=?, company_name=? WHERE id=?", "ssssi", [$name, $username, $email, $company, $id]);
+            if (!empty($in['password'])) {
+                if (strlen($in['password']) < 8) Http::error("Password must be at least 8 characters.");
+                q("UPDATE users SET password=? WHERE id=?", "si", [password_hash($in['password'], PASSWORD_DEFAULT), $id]);
+            }
+            Http::json(["success" => "User updated"]);
         }
+        Http::error("Method not allowed.", 405);
     }
-
-    public static function updateUser() {
-        global $conn;
-        $id = $_POST['id'];
-        $email = $_POST['email'];
-        $username = $_POST['username'];
-        $company = $_POST['company_name'] ?? '';
-    
-        $conn->query("UPDATE users SET username='$username', email='$email', company_name='$company' WHERE id=$id");
-        echo json_encode(["success" => "User updated"]);
-    }
-    
 }
-?>

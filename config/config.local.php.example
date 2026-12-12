@@ -1,0 +1,9 @@
+<?php
+// Copy to config.local.php (git-ignored) and fill in your credentials.
+return [
+    'host' => 'localhost',
+    'user' => 'hapible',
+    'pass' => 'change-me',
+    'name' => 'hapible',
+    // 'secret' => 'long-random-string', // optional; auto-generated otherwise
+];

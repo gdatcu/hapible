@@ -1,0 +1,5 @@
+config/config.local.php
+config/secret.key
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep

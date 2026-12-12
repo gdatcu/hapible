@@ -1,126 +1,87 @@
 <?php
-require __DIR__ . '/../../config/config.php';
-
 class JobController {
     public static function handle() {
-        switch ($_SERVER["REQUEST_METHOD"]) {
-            case "GET":
-                self::listJobs();
-                break;
-            case "POST":
-                $action = $_POST['action'] ?? 'create';
-                if ($action === 'updateStatus') {
-                    self::updateJobStatus();
-                } elseif ($action === 'update') {
-                    self::updateJob();
-                } elseif ($action === 'delete') {
-                    self::deleteJob(); // Optional fallback if using POST for delete
-                } elseif ($action === 'renew') {
-                    self::renewJob();
-                } else {
-                    self::createJob();
+        switch ($_SERVER['REQUEST_METHOD']) {
+            case 'GET':    self::listJobs(); break;
+            case 'POST':
+                $in = Http::input();
+                switch ($in['action'] ?? 'create') {
+                    case 'update':       self::update($in); break;
+                    case 'updateStatus': self::updateStatus($in); break;
+                    case 'renew':        self::renew($in); break;
+                    case 'delete':       self::delete($in); break;
+                    default:             self::create($in);
                 }
                 break;
-            case "DELETE":
-                self::deleteJob(); // Main DELETE route
-                break;
+            case 'DELETE': self::delete(Http::input()); break;
+            default: Http::error("Method not allowed.", 405);
         }
     }
 
-    public static function createJob() {
-        global $conn;
-        $title = $_POST['title'];
-        $desc = $_POST['description'];
-        $employer_id = $_POST['employer_id'];
-        $expires_at = $_POST['expires_at'] ?? null;
-    
-        // Auto set expiry to 21 days from now if not provided
-        if (!$expires_at) {
-            $expires_at = date('Y-m-d', strtotime('+21 days'));
-        }
-    
-        $conn->query("INSERT INTO jobs (title, description, employer_id, expires_at, created_at)
-                      VALUES ('$title', '$desc', $employer_id, '$expires_at', NOW())");
-    
-        echo json_encode(["success" => "Job created"]);
-    }
-    
-
-    public static function updateJob() {
-        global $conn;
-        $id = $_POST['id'];
-        $title = $_POST['title'];
-        $desc = $_POST['description'];
-        $expires_at = $_POST['expires_at'] ?? null;
-    
-        $conn->query("UPDATE jobs SET title='$title', description='$desc', expires_at='$expires_at' WHERE id=$id");
-    
-        echo json_encode(["success" => "Job updated"]);
-    }
-    
-
-    public static function updateJobStatus() {
-        global $conn;
-        $id = $_POST['id'];
-        $status = $_POST['status'];
-
-        $conn->query("UPDATE jobs SET status='$status' WHERE id=$id");
-        echo json_encode(["success" => "Job status updated to $status"]);
+    /** Fetch a job and ensure the caller may manage it. */
+    private static function owned(array $me, $id): array {
+        $job = row("SELECT * FROM jobs WHERE id = ?", "i", [(int)$id]);
+        if (!$job) Http::error("Job not found.", 404);
+        if ($me['role'] !== 'admin' && (int)$job['employer_id'] !== (int)$me['id']) Http::error("You can only manage your own jobs.", 403);
+        return $job;
     }
 
-    public static function deleteJob() {
-        global $conn;
-    
-        // 🔐 Read DELETE body safely
-        parse_str(file_get_contents("php://input"), $data);
-        $id = $data['id'] ?? null;
-    
-        if (!$id) {
-            http_response_code(400);
-            echo json_encode(["error" => "Job ID is required"]);
-            return;
-        }
-    
-        // 🔍 Check if the job has any applications
-        $res = $conn->query("SELECT COUNT(*) as total FROM applications WHERE job_id = $id");
-        $count = $res->fetch_assoc()['total'];
-    
-        if ($count > 0) {
-            http_response_code(403);
-            echo json_encode(["error" => "Cannot delete this job because applications exist."]);
-            return;
-        }
-    
-        // ✅ Proceed with deletion
-        $conn->query("DELETE FROM jobs WHERE id=$id");
-        echo json_encode(["success" => "Job deleted"]);
+    private static function date($v): ?string {
+        if (!$v) return null;
+        $t = strtotime((string)$v);
+        return $t ? date('Y-m-d', $t) : null;
     }
-    
 
     public static function listJobs() {
-        global $conn;
-        $result = $conn->query("SELECT jobs.*, users.company_name 
-  FROM jobs 
-  JOIN users ON users.id = jobs.employer_id");
-        $jobs = [];
-
-        while ($row = $result->fetch_assoc()) {
-            $jobs[] = $row;
-        }
-
-        echo json_encode($jobs);
+        Http::json(rows("SELECT j.*, u.company_name, u.name AS employer_name,
+                (SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) AS applicants
+            FROM jobs j JOIN users u ON u.id = j.employer_id ORDER BY j.created_at DESC, j.id DESC"));
     }
 
-    public static function renewJob() {
-        global $conn;
-        $id = $_POST['id'];
-    
-        // New expiry = 21 days from today
-        $new_expiry = date('Y-m-d', strtotime('+21 days'));
-    
-        $conn->query("UPDATE jobs SET status='active', expires_at='$new_expiry' WHERE id=$id");
-    
-        echo json_encode(["success" => "Job renewed"]);
+    public static function create(array $in) {
+        $me = Auth::require(['employer', 'admin']);
+        $title = trim((string)($in['title'] ?? ''));
+        $desc = trim((string)($in['description'] ?? ''));
+        if ($title === '' || $desc === '') Http::error("Title and description are required.");
+        $employer = $me['role'] === 'admin' && !empty($in['employer_id']) ? (int)$in['employer_id'] : (int)$me['id'];
+        $exp = self::date($in['expires_at'] ?? null) ?? date('Y-m-d', strtotime('+21 days'));
+        $st = q("INSERT INTO jobs (title, description, employer_id, expires_at) VALUES (?,?,?,?)", "ssis", [$title, $desc, $employer, $exp]);
+        Http::json(["success" => "Job created", "id" => $st->insert_id], 201);
     }
 
+    public static function update(array $in) {
+        $me = Auth::require(['employer', 'admin']);
+        $job = self::owned($me, $in['id'] ?? 0);
+        $title = trim((string)($in['title'] ?? $job['title']));
+        $desc = trim((string)($in['description'] ?? $job['description']));
+        if ($title === '' || $desc === '') Http::error("Title and description are required.");
+        $exp = array_key_exists('expires_at', $in) ? self::date($in['expires_at']) : $job['expires_at'];
+        q("UPDATE jobs SET title=?, description=?, expires_at=? WHERE id=?", "sssi", [$title, $desc, $exp, $job['id']]);
+        Http::json(["success" => "Job updated"]);
+    }
+
+    public static function updateStatus(array $in) {
+        $me = Auth::require(['employer', 'admin']);
+        $job = self::owned($me, $in['id'] ?? 0);
+        $status = $in['status'] ?? '';
+        if (!in_array($status, ['active', 'inactive'], true)) Http::error("Invalid status.");
+        q("UPDATE jobs SET status=? WHERE id=?", "si", [$status, $job['id']]);
+        Http::json(["success" => "Job status updated to $status"]);
+    }
+
+    public static function renew(array $in) {
+        $me = Auth::require(['employer', 'admin']);
+        $job = self::owned($me, $in['id'] ?? 0);
+        q("UPDATE jobs SET status='active', expires_at=? WHERE id=?", "si", [date('Y-m-d', strtotime('+21 days')), $job['id']]);
+        Http::json(["success" => "Job renewed"]);
+    }
+
+    public static function delete(array $in) {
+        $me = Auth::require(['employer', 'admin']);
+        $job = self::owned($me, $in['id'] ?? $_GET['id'] ?? 0);
+        $n = row("SELECT COUNT(*) c FROM applications WHERE job_id = ?", "i", [$job['id']])['c'];
+        if ($n > 0) Http::error("Cannot delete this job because applications exist. Deactivate it instead.", 409);
+        q("DELETE FROM jobs WHERE id = ?", "i", [$job['id']]);
+        Http::json(["success" => "Job deleted"]);
+    }
 }
