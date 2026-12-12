@@ -4,8 +4,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Find your next role · Hapible</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/app.css">
 </head>
@@ -18,7 +18,7 @@
   <p class="lead">Hapible connects ambitious candidates with companies that are hiring. Post a job in minutes, apply with a single click.</p>
   <div class="d-flex gap-2 justify-content-center flex-wrap">
     <a href="register.html" class="btn btn-brand btn-lg">Create free account</a>
-    <a href="login.html" class="btn btn-soft btn-lg">Sign in</a>
+    <a href="jobs.html" class="btn btn-soft btn-lg"><i class="bi bi-search"></i> Browse jobs</a>
   </div>
 </section>
 <section class="container pb-5">
@@ -27,12 +27,12 @@
     <div class="col-md-4"><div class="app-card feature h-100"><div class="ico"><i class="bi bi-lightning-charge"></i></div><h5>Apply in seconds</h5><p class="text-muted mb-0">Attach your resume, add a note, and track every application.</p></div></div>
     <div class="col-md-4"><div class="app-card feature h-100"><div class="ico"><i class="bi bi-people"></i></div><h5>Manage applicants</h5><p class="text-muted mb-0">Employers review resumes, update statuses and see analytics.</p></div></div>
   </div>
-  <h4 class="mt-5 mb-3">Latest openings</h4>
+  <div class="d-flex justify-content-between align-items-center mt-5 mb-3"><h4 class="mb-0">Latest openings</h4><a href="jobs.html" class="fw-semibold">View all →</a></div>
   <div id="latest"><div class='skeleton'></div><div class='skeleton'></div></div>
 </section>
 <div class="footer">© <span id="yr"></span> Hapible</div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 <script src="assets/app.js"></script>
 <script>
 
@@ -40,11 +40,11 @@ document.getElementById('yr').textContent = new Date().getFullYear();
 const { esc, fmtDate } = Hapible;
 Hapible.init({ public: true });
 if (Hapible.token()) document.querySelector('.hero .btn-brand').outerHTML = '<a href="dashboard.html" class="btn btn-brand btn-lg">Go to dashboard</a>';
-Hapible.api('jobs').then(jobs => {
-  const open = jobs.filter(j => Hapible.jobState(j) === 'active').slice(0, 4);
+Hapible.api('jobs', { query: { state: 'active', page: 1, per_page: 4 } }).then(res => {
+  const open = res.items;
   document.getElementById('latest').innerHTML = open.length ? open.map(j => `
     <div class="app-card hover mb-3 job-card d-flex gap-3"><div class="company-logo">${esc((j.company_name||'?')[0].toUpperCase())}</div>
-      <div><h5 class="mb-1">${esc(j.title)}</h5><div class="meta"><span><i class="bi bi-building"></i>${esc(j.company_name||'—')}</span><span><i class="bi bi-calendar3"></i>${fmtDate(j.created_at)}</span></div></div></div>`).join('')
+      <div><h5 class="mb-1"><a class="job-link" href="job.html?id=${j.id}">${esc(j.title)}</a></h5><div class="meta"><span><i class="bi bi-building"></i>${esc(j.company_name||'—')}</span>${Hapible.jobFacts(j)}<span><i class="bi bi-calendar3"></i>${fmtDate(j.created_at)}</span></div></div></div>`).join('')
     : Hapible.empty('bi-briefcase', 'No openings yet', 'Check back soon.');
 }).catch(() => { document.getElementById('latest').innerHTML = Hapible.empty('bi-wifi-off', 'Could not load jobs'); });
 

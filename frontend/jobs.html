@@ -4,8 +4,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jobs · Hapible</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/app.css">
 </head>
@@ -13,12 +13,15 @@
 <div id="navbar"></div>
 
 <main class="container pb-5">
-  <div class="page-head"><div><h1>Open positions</h1><p id="count">Loading…</p></div></div>
+  <div class="page-head"><div><h1>Open positions</h1><p id="count">Loading…</p></div><div id="headCta"></div></div>
   <div class="app-card mb-4"><div class="row g-2">
-    <div class="col-lg-5"><div class="input-icon"><i class="bi bi-search"></i><input id="q" class="form-control" placeholder="Search title, company or keywords"></div></div>
-    <div class="col-6 col-lg-3"><select id="state" class="form-select"><option value="active">Open only</option><option value="all">All jobs</option><option value="expired">Expired</option><option value="inactive">Inactive</option></select></div>
-    <div class="col-6 col-lg-3"><select id="sort" class="form-select"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div>
-    <div class="col-lg-1"><button id="clear" class="btn btn-soft w-100" title="Reset filters"><i class="bi bi-x-lg"></i></button></div>
+    <div class="col-lg-4"><div class="input-icon"><i class="bi bi-search"></i><input id="q" class="form-control" placeholder="Title, company or keywords" maxlength="100"></div></div>
+    <div class="col-lg-3"><div class="input-icon"><i class="bi bi-geo-alt"></i><input id="loc" class="form-control" placeholder="Location" maxlength="120"></div></div>
+    <div class="col-6 col-lg-2"><select id="mode" class="form-select" aria-label="Work mode"><option value="">Any work mode</option><option value="onsite">On-site</option><option value="hybrid">Hybrid</option><option value="remote">Remote</option></select></div>
+    <div class="col-6 col-lg-3"><select id="type" class="form-select" aria-label="Employment type"><option value="">Any type</option><option value="full_time">Full-time</option><option value="part_time">Part-time</option><option value="contract">Contract</option><option value="internship">Internship</option><option value="temporary">Temporary</option></select></div>
+    <div class="col-6 col-lg-3"><select id="state" class="form-select" aria-label="Status"><option value="active">Open only</option><option value="expired">Expired</option><option value="all">All jobs</option></select></div>
+    <div class="col-6 col-lg-3"><select id="sort" class="form-select" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></div>
+    <div class="col-lg-2 ms-lg-auto"><button id="clear" class="btn btn-soft w-100" title="Reset filters"><i class="bi bi-x-lg"></i> Reset</button></div>
   </div></div>
   <div id="list"></div>
   <div class="pager" id="pager"></div>
@@ -29,66 +32,80 @@
   <div class="modal-body">
     <input type="hidden" name="job_id" id="jobId">
     <div class="mb-3"><label class="form-label">Resume <span class="text-muted fw-normal">(PDF, DOC, DOCX · max 5 MB)</span></label><input type="file" name="resume" class="form-control" accept=".pdf,.doc,.docx" required></div>
-    <div class="mb-2"><label class="form-label">Cover note</label><textarea name="message" class="form-control" rows="4" placeholder="Tell them why you're a great fit…"></textarea></div>
+    <div class="mb-2"><label class="form-label">Cover note</label><textarea name="message" class="form-control" rows="4" maxlength="5000" placeholder="Tell them why you're a great fit…"></textarea></div>
   </div>
   <div class="modal-footer border-0"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button><button class="btn btn-brand" id="sendBtn">Submit application</button></div>
 </form></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 <script src="assets/app.js"></script>
 <script>
 
 const { esc, fmtDate } = Hapible;
-const PER = 6; let all = [], page = 1, applied = new Set(), user;
+const PER = 8; let page = 1, pages = 1, items = [], applied = new Set(), user, timer, seq = 0;
 const modal = new bootstrap.Modal(document.getElementById('applyModal'));
-const sv = (k, d) => localStorage.getItem('jobs_' + k) ?? d;
-q.value = sv('q', ''); state.value = sv('state', 'active'); sort.value = sv('sort', 'new');
+const FILTERS = { q: '', loc: '', mode: '', type: '', state: 'active', sort: 'new' };
+for (const [k, d] of Object.entries(FILTERS)) document.getElementById(k).value = localStorage.getItem('jobs_' + k) ?? d;
 
-function filtered() {
-  const t = q.value.trim().toLowerCase();
-  let l = all.filter(j => (state.value === 'all' || Hapible.jobState(j) === state.value)
-    && (!t || [j.title, j.company_name, j.description].some(x => (x || '').toLowerCase().includes(t))));
-  l.sort((a, b) => sort.value === 'az' ? a.title.localeCompare(b.title) : sort.value === 'old' ? a.id - b.id : b.id - a.id);
-  return l;
+function query() {
+  const qy = { page, per_page: PER, state: state.value, sort: sort.value };
+  if (q.value.trim()) qy.q = q.value.trim();
+  if (loc.value.trim()) qy.location = loc.value.trim();
+  if (mode.value) qy.work_mode = mode.value;
+  if (type.value) qy.employment_type = type.value;
+  return qy;
 }
-function render() {
-  const l = filtered(), pages = Math.max(1, Math.ceil(l.length / PER)); page = Math.min(page, pages);
-  count.textContent = `${l.length} job${l.length === 1 ? '' : 's'} found`;
-  list.innerHTML = l.slice((page - 1) * PER, page * PER).map(j => {
-    const st = Hapible.jobState(j), done = applied.has(j.id), can = user.role === 'candidate';
-    return `<div class="app-card hover job-card mb-3 d-flex gap-3 align-items-start">
-      <div class="company-logo">${esc((j.company_name || '?')[0].toUpperCase())}</div>
-      <div class="flex-grow-1">
-        <div class="d-flex justify-content-between gap-2 flex-wrap"><h5 class="mb-1">${esc(j.title)}</h5>${Hapible.badge(st)}</div>
-        <div class="meta mb-2"><span><i class="bi bi-building"></i>${esc(j.company_name || '—')}</span><span><i class="bi bi-calendar3"></i>Posted ${fmtDate(j.created_at)}</span><span><i class="bi bi-hourglass-split"></i>Closes ${fmtDate(j.expires_at)}</span></div>
-        <div class="job-desc mb-3">${esc(j.description)}</div>
-        ${can ? (done ? '<span class="badge soft-success"><i class="bi bi-check2"></i> Applied</span>'
-          : `<button class="btn btn-brand btn-sm" ${st !== 'active' ? 'disabled' : ''} onclick="openApply(${j.id})">Apply now</button>`) : ''}
-      </div></div>`;
-  }).join('') || Hapible.empty('bi-search', 'No jobs match your filters', 'Try a different search.');
-  pager.innerHTML = pages > 1 ? `<button class="btn btn-soft btn-sm" ${page <= 1 ? 'disabled' : ''} onclick="go(-1)">← Prev</button><span>Page ${page} / ${pages}</span><button class="btn btn-soft btn-sm" ${page >= pages ? 'disabled' : ''} onclick="go(1)">Next →</button>` : '';
+function card(j) {
+  const st = Hapible.jobState(j), done = applied.has(j.id), url = 'job.html?id=' + j.id;
+  let action = '';
+  if (!user) action = st === 'active' ? `<a class="btn btn-brand btn-sm" href="login.html?next=${encodeURIComponent(url)}">Sign in to apply</a>` : '';
+  else if (user.role === 'candidate') action = done ? '<span class="badge soft-success"><i class="bi bi-check2"></i> Applied</span>'
+    : `<button class="btn btn-brand btn-sm" ${st !== 'active' ? 'disabled' : ''} onclick="openApply(${j.id})">Apply now</button>`;
+  return `<div class="app-card hover job-card mb-3 d-flex gap-3 align-items-start">
+    <div class="company-logo">${esc((j.company_name || '?')[0].toUpperCase())}</div>
+    <div class="flex-grow-1">
+      <div class="d-flex justify-content-between gap-2 flex-wrap"><h5 class="mb-1"><a class="job-link" href="${url}">${esc(j.title)}</a></h5>${Hapible.badge(st)}</div>
+      <div class="meta mb-1"><span><i class="bi bi-building"></i>${esc(j.company_name || '—')}</span>${Hapible.jobFacts(j)}</div>
+      <div class="meta mb-2"><span><i class="bi bi-calendar3"></i>Posted ${fmtDate(j.created_at)}</span><span><i class="bi bi-hourglass-split"></i>Closes ${fmtDate(j.expires_at)}</span></div>
+      <div class="job-desc mb-3">${esc(j.description)}</div>
+      <div class="d-flex gap-2 flex-wrap">${action}<a class="btn btn-soft btn-sm" href="${url}">View details</a></div>
+    </div></div>`;
 }
-window.go = d => { page += d; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-window.openApply = id => { jobId.value = id; jt.textContent = all.find(j => j.id == id).title; applyForm.reset(); jobId.value = id; modal.show(); };
-[q, state, sort].forEach(el => el.addEventListener(el === q ? 'input' : 'change', () => { localStorage.setItem('jobs_' + el.id, el.value); page = 1; render(); }));
-clear.onclick = () => { q.value = ''; state.value = 'active'; sort.value = 'new'; ['q', 'state', 'sort'].forEach(k => localStorage.removeItem('jobs_' + k)); page = 1; render(); };
+async function load() {
+  const mine = ++seq;
+  list.innerHTML = Hapible.skeleton(3);
+  try {
+    const res = await Hapible.api('jobs', { query: query() });
+    if (mine !== seq) return; // a newer search is already running
+    items = res.items; pages = res.pages; page = res.page;
+    count.textContent = `${res.total} job${res.total === 1 ? '' : 's'} found`;
+    list.innerHTML = items.map(card).join('') || Hapible.empty('bi-search', 'No jobs match your filters', 'Try a different search.');
+    pager.innerHTML = pages > 1 ? `<button class="btn btn-soft btn-sm" ${page <= 1 ? 'disabled' : ''} onclick="go(-1)">← Prev</button><span>Page ${page} / ${pages}</span><button class="btn btn-soft btn-sm" ${page >= pages ? 'disabled' : ''} onclick="go(1)">Next →</button>` : '';
+  } catch (ex) { if (mine === seq) { list.innerHTML = Hapible.empty('bi-wifi-off', 'Could not load jobs', ex.message); pager.innerHTML = ''; count.textContent = ''; } }
+}
+window.go = d => { page += d; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+window.openApply = id => { const j = items.find(x => x.id == id); applyForm.reset(); jobId.value = id; jt.textContent = j ? j.title : ''; modal.show(); };
+const changed = (el) => { localStorage.setItem('jobs_' + el.id, el.value); page = 1; };
+[q, loc].forEach(el => el.addEventListener('input', () => { changed(el); clearTimeout(timer); timer = setTimeout(load, 300); }));
+[mode, type, state, sort].forEach(el => el.addEventListener('change', () => { changed(el); load(); }));
+clear.onclick = () => { for (const [k, d] of Object.entries(FILTERS)) { document.getElementById(k).value = d; localStorage.removeItem('jobs_' + k); } page = 1; load(); };
 
 applyForm.addEventListener('submit', async e => {
   e.preventDefault(); sendBtn.disabled = true; sendBtn.textContent = 'Sending…';
   try {
     await Hapible.api('apply', { method: 'POST', body: new FormData(applyForm) });
-    applied.add(+jobId.value); modal.hide(); render(); Hapible.toast('Application submitted. Good luck! 🎉');
+    applied.add(+jobId.value); modal.hide(); list.innerHTML = items.map(card).join(''); Hapible.toast('Application submitted. Good luck! 🎉');
   } catch (ex) { Hapible.toast(ex.message, 'danger'); }
   sendBtn.disabled = false; sendBtn.textContent = 'Submit application';
 });
 (async () => {
-  user = await Hapible.init();
-  list.innerHTML = Hapible.skeleton(3);
-  try {
-    all = await Hapible.api('jobs');
-    if (user.role === 'candidate') (await Hapible.api('apply')).forEach(a => applied.add(+a.job_id));
-    render();
-  } catch (ex) { list.innerHTML = Hapible.empty('bi-wifi-off', 'Could not load jobs', ex.message); }
+  user = await Hapible.init({ public: true });
+  if (user && user.role !== 'candidate') state.insertAdjacentHTML('beforeend', '<option value="inactive">Inactive</option>');
+  if (!user) headCta.innerHTML = '<a class="btn btn-brand" href="register.html"><i class="bi bi-person-plus"></i> Create free account</a>';
+  state.value = localStorage.getItem('jobs_state') || 'active';
+  if (!state.value) state.value = 'active';
+  try { if (user && user.role === 'candidate') (await Hapible.api('apply')).forEach(a => applied.add(+a.job_id)); } catch { /* list still works */ }
+  load();
 })();
 
 </script>

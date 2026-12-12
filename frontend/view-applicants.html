@@ -4,8 +4,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Applicants · Hapible</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/app.css">
 </head>
@@ -13,7 +13,7 @@
 <div id="navbar"></div>
 
 <main class="container pb-5">
-  <div class="page-head"><div><h1>Applicants</h1><p id="count"></p></div></div>
+  <div class="page-head"><div><h1>Applicants</h1><p id="count"></p></div><div id="jobChip"></div></div>
   <div class="app-card mb-4"><div class="row g-2">
     <div class="col-md-4"><div class="input-icon"><i class="bi bi-person"></i><input id="user" class="form-control" placeholder="Candidate name or email"></div></div>
     <div class="col-md-4"><div class="input-icon"><i class="bi bi-briefcase"></i><input id="job" class="form-control" placeholder="Job title"></div></div>
@@ -25,24 +25,30 @@
   <div class="modal-header border-0"><h5 class="modal-title">Resume</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
   <div class="modal-body p-0" style="height:78vh"><iframe id="frame" class="w-100 h-100 border-0"></iframe></div></div></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 <script src="assets/app.js"></script>
 <script>
 
 const { esc, fmtDate } = Hapible;
 const ST = ['pending', 'reviewed', 'shortlisted', 'accepted', 'rejected'];
 const rm = new bootstrap.Modal(document.getElementById('resumeModal'));
-let timer;
+let timer, jobFilter = Hapible.param('job');
+function showChip(title) {
+  jobChip.innerHTML = jobFilter ? `<span class="chip"><i class="bi bi-briefcase"></i>${esc(title || 'Job #' + jobFilter)}<button title="Show all jobs" onclick="clearJob()"><i class="bi bi-x"></i></button></span>` : '';
+  job.disabled = !!jobFilter; job.placeholder = jobFilter ? 'Filtered by the selected job' : 'Job title';
+}
+window.clearJob = () => { jobFilter = null; history.replaceState(null, '', 'view-applicants.html'); showChip(); load(); };
 async function load() {
   const query = { view: 'applicants' };
-  if (status.value) query.status = status.value; if (job.value.trim()) query.job = job.value.trim(); if (user.value.trim()) query.user = user.value.trim();
+  if (status.value) query.status = status.value; if (user.value.trim()) query.user = user.value.trim();
+  if (jobFilter) query.job = jobFilter; else if (job.value.trim()) query.job = job.value.trim();
   try {
     const apps = await Hapible.api('apply', { query });
     count.textContent = `${apps.length} application${apps.length === 1 ? '' : 's'}`;
     list.innerHTML = apps.map(a => `
       <div class="app-card mb-3"><div class="d-flex justify-content-between flex-wrap gap-3">
         <div class="d-flex gap-3"><span class="avatar" style="width:44px;height:44px;font-size:1.1rem">${esc((a.user_name || '?')[0].toUpperCase())}</span>
-          <div><h5 class="mb-0">${esc(a.user_name)}</h5><div class="meta"><span><i class="bi bi-envelope"></i><a href="mailto:${esc(a.user_email)}">${esc(a.user_email)}</a></span><span><i class="bi bi-briefcase"></i>${esc(a.job_title)}</span><span><i class="bi bi-calendar3"></i>${fmtDate(a.created_at)}</span></div></div></div>
+          <div><h5 class="mb-0">${esc(a.user_name)}</h5><div class="meta"><span><i class="bi bi-envelope"></i><a href="mailto:${esc(a.user_email)}">${esc(a.user_email)}</a></span><span><i class="bi bi-briefcase"></i><a href="job.html?id=${a.job_id}">${esc(a.job_title)}</a></span><span><i class="bi bi-calendar3"></i>${fmtDate(a.created_at)}</span></div></div></div>
         <select class="form-select status-select" onchange="setStatus(${a.id}, this.value)">${ST.map(s => `<option value="${s}" ${s === a.status ? 'selected' : ''}>${Hapible.STATUS_META[s][0]}</option>`).join('')}</select></div>
         ${a.message ? `<p class="mt-3 mb-0 p-3 rounded-3" style="background:#f6f6fd;white-space:pre-line">${esc(a.message)}</p>` : ''}
         <div class="d-flex gap-2 mt-3 flex-wrap">
@@ -65,7 +71,12 @@ window.del = async id => {
   try { await Hapible.api('apply', { method: 'DELETE', body: { id } }); Hapible.toast('Application deleted'); load(); } catch (ex) { Hapible.toast(ex.message, 'danger'); }
 };
 [user, job].forEach(el => el.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 300); })); status.onchange = load;
-Hapible.init({ roles: ['employer', 'admin'] }).then(() => { list.innerHTML = Hapible.skeleton(3); load(); });
+Hapible.init({ roles: ['employer', 'admin'] }).then(async () => {
+  list.innerHTML = Hapible.skeleton(3);
+  if (jobFilter && !/^\d+$/.test(jobFilter)) jobFilter = null;
+  if (jobFilter) { showChip(); try { showChip((await Hapible.api('jobs', { query: { id: jobFilter } })).title); } catch { /* keep the id */ } }
+  load();
+});
 
 </script>
 </body>
