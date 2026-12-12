@@ -70,7 +70,7 @@ def sampler(name, method, path, *, body=None, query=None, files=None, form=None,
         args = '<elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>'
     file_xml = ""
     if files:
-        fi = "".join(f'<elementProp name="${{{p}}}" elementType="HTTPFileArg"><stringProp name="File.path">${{{p}}}</stringProp><stringProp name="File.paramname">{n}</stringProp><stringProp name="File.mimetype">{m}</stringProp></elementProp>' for n, p, m in files)
+        fi = "".join(f'<elementProp name="{n}" elementType="HTTPFileArg"><stringProp name="File.path">{escape(p)}</stringProp><stringProp name="File.paramname">{n}</stringProp><stringProp name="File.mimetype">{m}</stringProp></elementProp>' for n, p, m in files)
         file_xml = f'<elementProp name="HTTPsampler.Files" elementType="HTTPFileArgs"><collectionProp name="HTTPFileArgs.files">{fi}</collectionProp></elementProp>'
     s = (f'<HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="{escape(name)}" enabled="true">'
          + args + file_xml + sprop("HTTPSampler.path", "${BASE_PATH}/" + path) + sprop("HTTPSampler.method", method)
@@ -101,7 +101,7 @@ setup = thread_group("setUp - create employer & job", 1, 1, 1, "".join([
     sampler("Login employer", "POST", "auth", body='{"username":"${employerUser}","password":"PerfTest123!"}',
             children=headers(JSON_H) + code_assert(200) + json_extract("employerToken", "$.token") +
             groovy('props.put("employerToken", vars.get("employerToken"))', "Share token with all threads")),
-    sampler("Create job for load test", "POST", "jobs", body='{"title":"Performance Job","description":"Created by JMeter","expires_at":"2099-01-01"}',
+    sampler("Create job for load test", "POST", "jobs", body='{"title":"Performance Job","description":"Created by JMeter"}',
             children=headers({**JSON_H, "Authorization": "Bearer ${employerToken}"}) + code_assert(201) + json_extract("jobId", "$.id") +
             groovy('props.put("jobId", vars.get("jobId"))', "Share job id")),
 ]), kind="SetupThreadGroup")
@@ -125,7 +125,7 @@ vars.put("jobId", props.get("jobId"))''', "Unique user per iteration", "PreProce
     timer(500, 1000),
     sampler("My profile", "GET", "users", children=AUTH("token") + code_assert(200) + json_assert("$.username", None, "Has username")),
     sampler("Apply with resume", "POST", "apply", form=[("job_id", "${jobId}"), ("message", "Performance test application")],
-            files=[("resume", "RESUME_PATH", "application/pdf")],
+            files=[("resume", "${__P(resume,sample-resume.pdf)}", "application/pdf")],
             children=AUTH("token") + code_assert(201) + json_extract("applicationId", "$.id")),
     timer(300, 700),
     sampler("My applications", "GET", "apply", children=AUTH("token") + code_assert(200) + json_assert("$[0].status", "pending", "Application is pending")),
@@ -153,7 +153,6 @@ variables = {
     "BROWSE_USERS": "${__P(browseUsers,20)}", "CANDIDATE_USERS": "${__P(candidateUsers,10)}", "EMPLOYER_USERS": "${__P(employerUsers,3)}",
     "RAMP_UP": "${__P(rampUp,30)}", "DURATION": "${__P(duration,120)}",
     "ADMIN_USER": "${__P(adminUser,admin)}", "ADMIN_PASS": "${__P(adminPass,ChangeMe!123)}",
-    "RESUME_PATH": "${__P(resume,sample-resume.pdf)}",
 }
 
 summary = ('<ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="Summary Report" enabled="true"><boolProp name="ResultCollector.error_logging">false</boolProp>'

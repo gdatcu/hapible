@@ -33,7 +33,13 @@ Open `report/index.html`. Delete `results.jtl` and `report/` before re-running.
 Quick smoke test: `-JbrowseUsers=5 -JcandidateUsers=3 -JemployerUsers=1 -JrampUp=3 -Jduration=15`.
 
 ## Notes
+- Run with a JDK the bundled Groovy supports — **Java 8/11/17**. On Java 21+ the JSR223 scripts fail
+  (`Unsupported class file major version`), which breaks the setUp/candidate groups.
 - Registration and login use bcrypt, so they are CPU-heavy by design; expect them to be the slowest requests.
+- The shared setUp job is created **without** `expires_at`, so the API applies its default 21-day expiry
+  (`expires_at` must be between today and one year).
 - The PHP built-in server (`php -S`) is single-threaded: use Apache/nginx + PHP-FPM for meaningful numbers.
-- Don't point this at production without agreeing on it first: it creates and deletes users.
+- Don't point this at production without agreeing on it first: it creates users. The tearDown deletes the perf
+  employer (cascading its jobs and applications), but the per-iteration candidate accounts are **not** deleted and
+  will accumulate across runs.
 - Regenerate the JMX with `python3 build_jmx.py`.
