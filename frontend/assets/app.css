@@ -99,3 +99,16 @@ h1, h2, h3, h4, h5 { letter-spacing: -.02em; font-weight: 700; }
 .form-select-sm, .status-select { padding-right: 2.4rem; }
 .app-nav .nav-link { white-space: nowrap; font-size: .93rem; padding: .5rem .6rem !important; }
 @media (min-width: 992px) and (max-width: 1399px) { .app-nav .nav-link i { display: none; } }
+
+/* Job details, filters and links */
+.job-link { color: inherit; } .job-link:hover { color: var(--brand); }
+.meta .salary { color: #12804a; font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .3rem .4rem .3rem .8rem; font-size: .85rem; font-weight: 600; }
+.chip button { border: 0; background: #f0f0fb; border-radius: 50%; width: 22px; height: 22px; line-height: 1; padding: 0; color: var(--muted); }
+.job-detail h1 { font-size: clamp(1.6rem, 3.5vw, 2.3rem); }
+.job-detail .company-logo { width: 64px; height: 64px; border-radius: 18px; font-size: 1.6rem; }
+.job-body { white-space: pre-line; color: #34385a; line-height: 1.7; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; }
+.facts .fact { background: #f8f8fe; border: 1px solid var(--line); border-radius: 12px; padding: .75rem .9rem; }
+.facts .fact .lbl { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.facts .fact .val { font-weight: 600; margin-top: .15rem; }

@@ -45,6 +45,8 @@
     localStorage.setItem(TOKEN_KEY, data.token);
     localStorage.setItem(USER_KEY, JSON.stringify(data.user));
   }
+  /** Replace the token, e.g. after a password change signed out older sessions. */
+  const setToken = (t) => { if (t) localStorage.setItem(TOKEN_KEY, t); };
 
   const NAV = [
     { href: 'dashboard.html', label: 'Dashboard', icon: 'bi-grid-1x2', roles: ['admin', 'employer', 'candidate'] },
@@ -56,12 +58,14 @@
     { href: 'admin.html', label: 'Users', icon: 'bi-shield-lock', roles: ['admin'] },
   ];
 
+  const PUBLIC_NAV = [{ href: 'jobs.html', label: 'Browse jobs', icon: 'bi-briefcase' }];
+
   function renderNav(user) {
     const here = location.pathname.split('/').pop() || 'index.html';
     const el = document.getElementById('navbar');
     if (!el) return;
-    const links = user ? NAV.filter(n => n.roles.includes(user.role)).map(n =>
-      `<li class="nav-item"><a class="nav-link ${here === n.href ? 'active' : ''}" href="${n.href}"><i class="bi ${n.icon}"></i> ${n.label}</a></li>`).join('') : '';
+    const links = (user ? NAV.filter(n => n.roles.includes(user.role)) : PUBLIC_NAV).map(n =>
+      `<li class="nav-item"><a class="nav-link ${here === n.href || (here === 'job.html' && n.href === 'jobs.html') ? 'active' : ''}" href="${n.href}"><i class="bi ${n.icon}"></i> ${n.label}</a></li>`).join('');
     const right = user ? `
       <div class="dropdown">
         <button class="btn user-chip dropdown-toggle" data-bs-toggle="dropdown">
@@ -98,7 +102,7 @@
       if (roles && !roles.includes(user.role)) { location.replace('dashboard.html'); return new Promise(() => {}); }
       // Refresh profile in the background (role may have changed).
       api('users').then(u => { if (u.role !== user.role) { localStorage.setItem(USER_KEY, JSON.stringify(u)); location.reload(); } else localStorage.setItem(USER_KEY, JSON.stringify(u)); }).catch(() => {});
-    } else if (token() && !user) user = null;
+    } else if (!token()) user = null;
     renderNav(user);
     return user;
   }
@@ -114,6 +118,35 @@
   const empty = (icon, title, text = '') => `<div class="empty"><i class="bi ${icon}"></i><h5>${esc(title)}</h5><p>${esc(text)}</p></div>`;
   const skeleton = (n = 3) => Array.from({ length: n }, () => '<div class="skeleton"></div>').join('');
 
+  /* Job details */
+  const WORK_MODE = { onsite: 'On-site', hybrid: 'Hybrid', remote: 'Remote' };
+  const EMP_TYPE = { full_time: 'Full-time', part_time: 'Part-time', contract: 'Contract', internship: 'Internship', temporary: 'Temporary' };
+  const PERIOD = { year: 'year', month: 'month', hour: 'hour' };
+  function money(n, cur) {
+    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur || 'EUR', maximumFractionDigits: 0 }).format(n); }
+    catch { return `${n} ${cur || ''}`.trim(); }
+  }
+  /** "€4,000 – €6,000 / month", "From €4,000 / month" or '' when no salary is set. */
+  function salary(j) {
+    const min = j.salary_min, max = j.salary_max, per = PERIOD[j.salary_period] ? ' / ' + PERIOD[j.salary_period] : '';
+    if (min == null && max == null) return '';
+    if (min != null && max != null) return (min === max ? money(min, j.salary_currency) : `${money(min, j.salary_currency)} – ${money(max, j.salary_currency)}`) + per;
+    return (min != null ? 'From ' + money(min, j.salary_currency) : 'Up to ' + money(max, j.salary_currency)) + per;
+  }
+  /** Meta line spans (location, work mode, type, salary) for a job card. */
+  function jobFacts(j) {
+    const s = salary(j);
+    return [
+      j.location ? `<span><i class="bi bi-geo-alt"></i>${esc(j.location)}</span>` : '',
+      j.work_mode ? `<span><i class="bi bi-laptop"></i>${esc(WORK_MODE[j.work_mode] || j.work_mode)}</span>` : '',
+      j.employment_type ? `<span><i class="bi bi-clock"></i>${esc(EMP_TYPE[j.employment_type] || j.employment_type)}</span>` : '',
+      s ? `<span class="salary"><i class="bi bi-cash-stack"></i>${esc(s)}</span>` : '',
+    ].join('');
+  }
+  const param = (k) => new URLSearchParams(location.search).get(k);
+  /** Only same-folder relative pages are accepted as a post-login redirect. */
+  const safeNext = (n) => (n && /^[a-z0-9-]+\.html(\?[\w=&%.-]*)?$/i.test(n)) ? n : null;
+
   /** Fetch a protected file and open/download it using the bearer token. */
   async function fetchBlob(path, query) {
     const res = await fetch(API + path + '?' + new URLSearchParams(query), { headers: { Authorization: 'Bearer ' + token() } });
@@ -121,5 +154,6 @@
     return res.blob();
   }
 
-  window.Hapible = { api, init, toast, esc, fmtDate, badge, jobState, empty, skeleton, saveSession, logout, me, token, fetchBlob, STATUS_META };
+  window.Hapible = { api, init, toast, esc, fmtDate, badge, jobState, empty, skeleton, saveSession, setToken, logout, me, token, fetchBlob, STATUS_META,
+    WORK_MODE, EMP_TYPE, salary, jobFacts, param, safeNext };
 })();
