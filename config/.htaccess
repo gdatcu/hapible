@@ -1,0 +1,2 @@
+# Configuration and the token signing key must never be served.
+Require all denied

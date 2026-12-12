@@ -35,3 +35,5 @@ if ($conn->connect_error) {
     exit();
 }
 $conn->set_charset('utf8mb4');
+// Use PHP's time zone for NOW()/CURDATE()/DATE() so day boundaries match the PHP side.
+$conn->query("SET time_zone = '" . date('P') . "'");
