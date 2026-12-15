@@ -47,10 +47,18 @@ jobs:
       - name: Create schema (+ migrations)
         run: |
           mysql -h 127.0.0.1 -uroot -proot < database/hapible.sql
-          php database/migrate.php          # applies 001 via the ledger runner
+          # Simulate the legacy prod schema so migration 002 has real work to do.
+          mysql -h 127.0.0.1 -uroot -proot hapible -e "ALTER TABLE users MODIFY role VARCHAR(20) NOT NULL DEFAULT 'jobseeker';"
+          mysql -h 127.0.0.1 -uroot -proot hapible -e "INSERT INTO users (name, username, password, email, role) VALUES ('Stale J','stale_j','x','stale_j@example.com','jobseeker'),('Stale E','stale_e','x','stale_e@example.com','');"
+          php database/migrate.php          # applies 001 + 002 via the ledger runner
           php database/migrate.php --status
           # Second run must be a safe no-op (the ledger prevents re-applying).
           test "$(php database/migrate.php)" = "nothing to apply"
+          # 002 must have repaired the role column and its legacy rows.
+          stale=$(mysql -h 127.0.0.1 -uroot -proot -N -B hapible -e "SELECT COUNT(*) FROM users WHERE role IN ('','jobseeker')")
+          echo "rows with a stale role: $stale"; test "$stale" = "0"
+          type=$(mysql -h 127.0.0.1 -uroot -proot -N -B hapible -e "SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema='hapible' AND table_name='users' AND column_name='role'")
+          echo "role column: $type"; test "$type" = "enum('admin','employer','candidate')"
 
       - name: Start API (PHP built-in server)
         run: |
@@ -111,7 +119,7 @@ jobs:
           expect_ok() { c=$(code "$1"); if [ "$c" = 200 ]; then echo "ok   $c  $1"; else echo "FAIL $c  $1 (should be 200)"; fail=1; fi; }
           for p in README.md .gitignore .htaccess .github/workflows/ci.yml router.php \
                    config/config.php config/secret.key config/config.local.php.example \
-                   database/hapible.sql database/migrations/001_job_details_and_security.sql database/migrate.php \
+                   database/hapible.sql database/migrations/001_job_details_and_security.sql database/migrations/002_users_role_candidate.sql database/migrate.php \
                    postman/Hapible.postman_collection.json postman/README.md jmeter/build_jmx.py jmeter/Hapible_Performance_Test.jmx \
                    uploads/ uploads/.htaccess api/controllers/AuthController.php api/lib/bootstrap.php api/lib/Migrate.php; do
             expect_blocked "$p"
