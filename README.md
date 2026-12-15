@@ -29,21 +29,23 @@ Default admin: `admin` / `ChangeMe!123` — **change it immediately** (Profile �
   security headers to `frontend/` and block everything that is not part of the website (`config/`, `database/`,
   `postman/`, `jmeter/`, `uploads/`, dotfiles, `*.md`, `*.sql`, `*.py`, ...). Needs `mod_rewrite`, `mod_headers` and
   `AllowOverride All`.
-- **Upgrading an existing database:** run each new file in `database/migrations/` once, e.g.
-  `mysql -u root -p hapible < database/migrations/001_job_details_and_security.sql`. Run it **before** deploying the
-  new code: the API needs the new columns.
-- **Credentials:** `config/config.local.php`, or the `HAPIBLE_DB_HOST/USER/PASS/NAME` and `HAPIBLE_SECRET` environment variables.
+- **Database migrations:** the API applies every file in `database/migrations/` **once**, tracked in a
+  `schema_migrations` ledger. Run them with `php database/migrate.php`, or `POST /api/migrate` (see below); the
+  automated deploy does this for you right after uploading the code. Don't hand-run a file twice — `ALTER TABLE` is
+  not idempotent. A database upgraded by hand can be reconciled with `php database/migrate.php --mark-applied=<file>`.
+- **Credentials:** `config/config.local.php`, or the `HAPIBLE_DB_HOST/USER/PASS/NAME`, `HAPIBLE_SECRET` and
+  `HAPIBLE_MIGRATE_TOKEN` environment variables.
 
 ### Automated deploy (GitHub Actions)
 
 Pushing to `master` (or running *Deploy to production* manually) executes `.github/workflows/deploy.yml`: it lints the
-PHP, generates `config/config.local.php` from repository secrets, uploads the repo over FTPS, then fails the run unless
-the configured health-check URL returns `200`.
+PHP, generates `config/config.local.php` from repository secrets, uploads the repo over FTPS, **applies pending
+migrations** via `POST /api/migrate`, then fails the run unless the configured health-check URL returns `200`.
 
 Required repository **secrets** (`Settings → Secrets and variables → Actions → Secrets`): `FTP_SERVER`,
 `FTP_USERNAME`, `FTP_PASSWORD`, `HAPIBLE_DB_HOST`, `HAPIBLE_DB_USER`, `HAPIBLE_DB_PASS`, `HAPIBLE_DB_NAME`,
-`HAPIBLE_SECRET`. Required **variables** (same page → Variables): `REMOTE_DIR` (the FTP root of the app, `./`) and
-`HEALTHCHECK_URL`.
+`HAPIBLE_SECRET`, `HAPIBLE_MIGRATE_TOKEN` (a long random string; it also enables `POST /api/migrate`). Required
+**variables** (same page → Variables): `REMOTE_DIR` (the FTP root of the app, `./`) and `HEALTHCHECK_URL`.
 
 ### Troubleshooting the 500
 
@@ -65,6 +67,19 @@ Fix it via a config file (`cp config/config.local.php.example config/config.loca
 
 **`localhost` vs `127.0.0.1`:** `localhost` resolves to a Unix socket, which may differ from the socket MySQL listens on. Use `127.0.0.1` to force a TCP connection when the socket is missing or MySQL listens only on TCP.
 
+#### `{"error":"Database schema is out of date: ..."}` (HTTP 500)
+
+Any request sent with a valid token runs `SELECT ... token_version FROM users`, so the API returns this 500 for
+**every** authenticated request when the schema is behind the code (public endpoints like `GET /api/jobs` keep
+working, because they use `SELECT *`). Apply the pending migrations:
+
+```
+php database/migrate.php                                             # on the host
+curl -fsS -X POST -H "X-Migrate-Token: <token>" https://…/api/migrate   # or remotely
+```
+
+Never re-run an already-applied `ALTER TABLE` file (it fails with "Duplicate column name"); the ledger prevents that.
+
 #### `{"error":"Server configuration error."}` (HTTP 500)
 
 The API could not obtain a token-signing secret. `config/` must be writable so `config/secret.key` can be generated on first run, or `HAPIBLE_SECRET` must be set. If neither is possible, the API **fails closed** deliberately: it will not sign tokens with an empty key. The error log contains a `Hapible secret setup failed: ...` line. Recover by making `config/` writable or by setting `HAPIBLE_SECRET`.
@@ -80,6 +95,7 @@ The API could not obtain a token-signing secret. `config/` must be writable so `
 | `GET /api/apply` | candidate's applications. `?view=applicants` and `?days=N` (employer/admin). `POST` multipart `job_id, message, resume`. `POST ?updateStatus=1` JSON `{application_id,status}`. `DELETE id`. `GET ?resume=ID` downloads a resume |
 | `GET/POST /api/users` | own profile (admin may edit anyone; employers may read their applicants). A new `password` signs out all other sessions and returns a fresh `token` |
 | `GET/POST/DELETE /api/admin` | admin only: list users, change role, delete (also removes their resume files) |
+| `GET/POST /api/migrate` | applies pending `database/migrations/*.sql` (idempotent; `GET` reports status). Requires `HAPIBLE_MIGRATE_TOKEN` in the `X-Migrate-Token` header; disabled otherwise |
 
 ## Tests
 
@@ -96,6 +112,8 @@ The API could not obtain a token-signing secret. `config/` must be writable so `
 - Resumes are stored outside public access, checked by file signature, and served only to the applicant, the job
   owner, or an admin.
 - Deactivated jobs and applicant counts are visible only to the job's employer and admins.
+- The migration endpoint (`POST /api/migrate`) is disabled unless `HAPIBLE_MIGRATE_TOKEN` is set, and requires it in
+  the `X-Migrate-Token` header (compared with `hash_equals`).
 - The old DB password was committed to git history — **rotate it**.
 
 Full API reference: open `/api-docs/` (Swagger UI, spec in `api-docs/Hapible_API_OpenAPI3.yaml`).

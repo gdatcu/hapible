@@ -125,7 +125,7 @@ class Auth {
         $c = self::claims(self::bearer());
         if ($c) {
             $st = $conn->prepare("SELECT id, name, username, email, role, company_name, token_version FROM users WHERE id = ?");
-            if (!$st) Http::error("Database schema is out of date: run the SQL files in database/migrations/.", 500);
+            if (!$st) Http::error("Database schema is out of date: run the migrations (php database/migrate.php, or POST /api/migrate).", 500);
             $st->bind_param("i", $c['uid']);
             $st->execute();
             $u = $st->get_result()->fetch_assoc();

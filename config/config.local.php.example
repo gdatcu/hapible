@@ -6,4 +6,5 @@ return [
     'pass' => 'change-me',
     'name' => 'hapible',
     // 'secret' => 'long-random-string', // optional; auto-generated otherwise
+    // 'migrate_token' => 'long-random-string', // optional; enables POST /api/migrate
 ];

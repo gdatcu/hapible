@@ -31,6 +31,7 @@ jobs:
       HAPIBLE_DB_PASS: hapible
       HAPIBLE_DB_NAME: hapible
       HAPIBLE_SECRET: ci-only-signing-secret-do-not-use-in-production
+      HAPIBLE_MIGRATE_TOKEN: ci-migrate-token
     steps:
       - uses: actions/checkout@v4
 
@@ -46,11 +47,10 @@ jobs:
       - name: Create schema (+ migrations)
         run: |
           mysql -h 127.0.0.1 -uroot -proot < database/hapible.sql
-          for f in database/migrations/*.sql; do
-            [ -e "$f" ] || continue
-            echo "Applying $f"
-            mysql -h 127.0.0.1 -uroot -proot hapible < "$f"
-          done
+          php database/migrate.php          # applies 001 via the ledger runner
+          php database/migrate.php --status
+          # Second run must be a safe no-op (the ledger prevents re-applying).
+          test "$(php database/migrate.php)" = "nothing to apply"
 
       - name: Start API (PHP built-in server)
         run: |
@@ -60,6 +60,14 @@ jobs:
             sleep 1
           done
           echo "API did not start"; cat php-server.log; exit 1
+
+      - name: Migration endpoint (auth + idempotent)
+        run: |
+          no_token=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/api/migrate)
+          echo "no token -> $no_token"
+          test "$no_token" = "403"
+          curl -fsS -X POST -H "X-Migrate-Token: ci-migrate-token" http://127.0.0.1:8080/api/migrate
+          echo
 
       - uses: actions/setup-node@v4
         with:
@@ -103,9 +111,9 @@ jobs:
           expect_ok() { c=$(code "$1"); if [ "$c" = 200 ]; then echo "ok   $c  $1"; else echo "FAIL $c  $1 (should be 200)"; fail=1; fi; }
           for p in README.md .gitignore .htaccess .github/workflows/ci.yml router.php \
                    config/config.php config/secret.key config/config.local.php.example \
-                   database/hapible.sql database/migrations/001_job_details_and_security.sql \
+                   database/hapible.sql database/migrations/001_job_details_and_security.sql database/migrate.php \
                    postman/Hapible.postman_collection.json postman/README.md jmeter/build_jmx.py jmeter/Hapible_Performance_Test.jmx \
-                   uploads/ uploads/.htaccess api/controllers/AuthController.php api/lib/bootstrap.php; do
+                   uploads/ uploads/.htaccess api/controllers/AuthController.php api/lib/bootstrap.php api/lib/Migrate.php; do
             expect_blocked "$p"
           done
           for p in frontend/index.html frontend/jobs.html frontend/job.html frontend/assets/app.js api-docs/ api-docs/Hapible_API_OpenAPI3.yaml; do

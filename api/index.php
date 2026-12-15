@@ -14,7 +14,8 @@ header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header("Cache-Control: no-store");
 
 require __DIR__ . '/lib/bootstrap.php';
-foreach (['Auth', 'User', 'Job', 'Application', 'Admin', 'Register'] as $c) {
+require __DIR__ . '/lib/Migrate.php';
+foreach (['Auth', 'User', 'Job', 'Application', 'Admin', 'Register', 'Migrate'] as $c) {
     require __DIR__ . "/controllers/{$c}Controller.php";
 }
 
@@ -33,6 +34,7 @@ switch ($endpoint) {
     case 'apply':    ApplicationController::handle(); break;
     case 'admin':    AdminController::handle(); break;
     case 'register': RegisterController::handle(); break;
+    case 'migrate':  MigrateController::handle(); break;
     default:
-        Http::error("Invalid API endpoint. Try /auth, /register, /jobs, /users, /apply or /admin.", 404);
+        Http::error("Invalid API endpoint. Try /auth, /register, /jobs, /users, /apply, /admin or /migrate.", 404);
 }

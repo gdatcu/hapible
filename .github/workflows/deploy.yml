@@ -45,9 +45,10 @@ jobs:
           HAPIBLE_DB_PASS: ${{ secrets.HAPIBLE_DB_PASS }}
           HAPIBLE_DB_NAME: ${{ secrets.HAPIBLE_DB_NAME }}
           HAPIBLE_SECRET: ${{ secrets.HAPIBLE_SECRET }}
+          HAPIBLE_MIGRATE_TOKEN: ${{ secrets.HAPIBLE_MIGRATE_TOKEN }}
         run: |
           missing=""
-          for v in FTP_SERVER FTP_USERNAME FTP_PASSWORD HAPIBLE_DB_HOST HAPIBLE_DB_USER HAPIBLE_DB_PASS HAPIBLE_DB_NAME HAPIBLE_SECRET; do
+          for v in FTP_SERVER FTP_USERNAME FTP_PASSWORD HAPIBLE_DB_HOST HAPIBLE_DB_USER HAPIBLE_DB_PASS HAPIBLE_DB_NAME HAPIBLE_SECRET HAPIBLE_MIGRATE_TOKEN; do
             eval "val=\$$v"
             [ -z "$val" ] && missing="$missing $v(secret)"
           done
@@ -70,6 +71,7 @@ jobs:
           HAPIBLE_DB_PASS: ${{ secrets.HAPIBLE_DB_PASS }}
           HAPIBLE_DB_NAME: ${{ secrets.HAPIBLE_DB_NAME }}
           HAPIBLE_SECRET:  ${{ secrets.HAPIBLE_SECRET }}
+          HAPIBLE_MIGRATE_TOKEN: ${{ secrets.HAPIBLE_MIGRATE_TOKEN }}
         run: |
           envsubst < config/config.local.php.tpl > config/config.local.php
           php -l config/config.local.php
@@ -97,6 +99,18 @@ jobs:
             uploads/**
             jmeter/**
             postman/**
+
+      # The host has no SSH, so the DB (localhost there) cannot be reached from the runner.
+      # Migrations run through the app's own secured endpoint after the new code is uploaded.
+      - name: Apply database migrations
+        env:
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL || secrets.HEALTHCHECK_URL }}
+          MIGRATE_TOKEN: ${{ secrets.HAPIBLE_MIGRATE_TOKEN }}
+        run: |
+          migrate_url="${HEALTHCHECK_URL%/jobs}/migrate"
+          echo "POST $migrate_url"
+          curl -fsS -X POST -H "X-Migrate-Token: $MIGRATE_TOKEN" "$migrate_url"
+          echo
 
       - name: Verify production responds
         run: |
