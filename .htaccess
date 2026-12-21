@@ -1,6 +1,6 @@
 Options -Indexes
 RewriteEngine On
-RewriteRule ^$ frontend/index.html [R=302,L]
+RewriteRule ^$ /hapible/frontend/ [R=302,L]
 
 # Only frontend/, api/ and api-docs/ are part of the website. Everything else in the
 # repository (docs, tests, schema, config, CI files) must not be downloadable.
